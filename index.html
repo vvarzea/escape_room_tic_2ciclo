@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escape Room TIC — 2.º Ciclo</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Nunito', sans-serif; background: #050d1a; min-height: 100vh; padding: 12px; overflow-x: hidden; }
+body::before { content:''; position:fixed; inset:0; background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,100,0.015) 2px, rgba(0,255,100,0.015) 4px); pointer-events:none; z-index:0; }
+#app { max-width: 700px; margin: 0 auto; position: relative; z-index: 1; }
+.screen { display: none; }
+.screen.active { display: block; }
+
+h1 { font-family: 'Fredoka One', cursive; font-size: 28px; text-align: center; background: linear-gradient(135deg, #00ff88, #00cfff, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 6px; line-height: 1.2; }
+h2 { font-family: 'Fredoka One', cursive; font-size: 19px; color: #e2e8f0; margin-bottom: 8px; }
+
+.card { background: rgba(0,255,136,0.04); border-radius: 16px; padding: 20px; margin-bottom: 14px; border: 1px solid rgba(0,255,136,0.2); box-shadow: 0 0 20px rgba(0,255,136,0.05), inset 0 1px 0 rgba(255,255,255,0.05); }
+.card.blue   { border-color: rgba(0,207,255,0.3); box-shadow: 0 0 20px rgba(0,207,255,0.08); }
+.card.purple { border-color: rgba(168,85,247,0.3); box-shadow: 0 0 20px rgba(168,85,247,0.08); }
+.card.amber  { border-color: rgba(251,191,36,0.3);  box-shadow: 0 0 20px rgba(251,191,36,0.08); }
+.card.red    { border-color: rgba(239,68,68,0.3);   box-shadow: 0 0 20px rgba(239,68,68,0.08); }
+.card.cyan   { border-color: rgba(34,211,238,0.3);  box-shadow: 0 0 20px rgba(34,211,238,0.08); }
+.card.pink   { border-color: rgba(244,114,182,0.3); box-shadow: 0 0 20px rgba(244,114,182,0.08); }
+.card.lime   { border-color: rgba(163,230,53,0.3);  box-shadow: 0 0 20px rgba(163,230,53,0.08); }
+.card.orange { border-color: rgba(251,146,60,0.3);  box-shadow: 0 0 20px rgba(251,146,60,0.08); }
+.card.teal   { border-color: rgba(45,212,191,0.3);  box-shadow: 0 0 20px rgba(45,212,191,0.08); }
+
+.teacher-badge { display:flex; align-items:center; justify-content:center; gap:8px; background:rgba(0,255,136,0.08); border:1px solid rgba(0,255,136,0.3); border-radius:30px; padding:6px 18px; font-size:13px; font-weight:800; color:#4ade80; margin:0 auto 10px; width:fit-content; }
+.year-badge { display:flex; align-items:center; justify-content:center; background:rgba(0,207,255,0.08); border:1px solid rgba(0,207,255,0.3); border-radius:30px; padding:5px 16px; font-size:13px; font-weight:800; color:#38bdf8; margin:0 auto 14px; width:fit-content; font-family:'Share Tech Mono',monospace; }
+
+.prog-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.prog-label { font-size:11px; color:#4ade80; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; font-family:'Share Tech Mono',monospace; }
+.progress-bar-wrap { background:rgba(0,255,136,0.06); border-radius:4px; height:6px; margin-bottom:16px; overflow:hidden; border:1px solid rgba(0,255,136,0.15); }
+.progress-bar { height:100%; border-radius:4px; background:linear-gradient(90deg,#00ff88,#00cfff); transition:width 0.6s cubic-bezier(0.34,1.56,0.64,1); box-shadow:0 0 8px rgba(0,255,136,0.5); }
+
+.clue-box { background:rgba(0,207,255,0.06); border:1px solid rgba(0,207,255,0.25); border-left:3px solid #00cfff; border-radius:0 10px 10px 0; padding:14px; margin:10px 0; font-size:14px; color:#bae6fd; line-height:1.8; font-family:'Share Tech Mono',monospace; }
+.stage-header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.stage-num { background:linear-gradient(135deg,#00ff88,#00cfff); color:#050d1a; font-family:'Fredoka One',cursive; font-size:15px; width:32px; height:32px; border-radius:6px; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-weight:900; }
+
+.btn { display:block; width:100%; padding:13px 22px; font-family:'Fredoka One',cursive; font-size:18px; border:none; border-radius:10px; cursor:pointer; transition:transform 0.15s,box-shadow 0.15s; margin-bottom:10px; }
+.btn:hover { transform:translateY(-2px); }
+.btn:active { transform:translateY(1px); }
+.btn-start { background:linear-gradient(135deg,#00ff88,#00cfff); color:#050d1a; box-shadow:0 0 20px rgba(0,255,136,0.3); font-size:20px; }
+.btn-green  { background:linear-gradient(135deg,#00ff88,#4ade80); color:#050d1a; box-shadow:0 0 16px rgba(0,255,136,0.25); }
+.btn-blue   { background:linear-gradient(135deg,#00cfff,#818cf8); color:#050d1a; box-shadow:0 0 16px rgba(0,207,255,0.25); }
+.btn-purple { background:linear-gradient(135deg,#a855f7,#ec4899); color:white;   box-shadow:0 0 16px rgba(168,85,247,0.25); }
+.btn-amber  { background:linear-gradient(135deg,#fbbf24,#f97316); color:#050d1a; box-shadow:0 0 16px rgba(251,191,36,0.25); }
+
+.options-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+.opt-btn { padding:13px 10px; font-family:'Nunito',sans-serif; font-size:14px; font-weight:700; border:1px solid rgba(0,255,136,0.2); border-radius:8px; background:rgba(0,255,136,0.04); cursor:pointer; color:#cbd5e1; transition:all 0.15s; line-height:1.4; }
+.opt-btn:hover   { background:rgba(0,207,255,0.1); border-color:rgba(0,207,255,0.4); color:#bae6fd; }
+.opt-btn.correct { background:rgba(0,255,136,0.15); border-color:#00ff88; color:#4ade80; }
+.opt-btn.wrong   { background:rgba(239,68,68,0.15); border-color:#ef4444; color:#fca5a5; animation:shake 0.3s; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+.input-row { display:flex; gap:8px; margin-top:10px; }
+.text-input { flex:1; padding:11px 14px; font-family:'Share Tech Mono',monospace; font-size:16px; background:rgba(0,255,136,0.04); border:1px solid rgba(0,255,136,0.25); border-radius:8px; outline:none; color:#4ade80; }
+.text-input::placeholder { color:#374151; }
+.text-input:focus { border-color:#00ff88; box-shadow:0 0 0 3px rgba(0,255,136,0.1); }
+.btn-check { padding:11px 18px; font-family:'Fredoka One',cursive; font-size:16px; background:linear-gradient(135deg,#00ff88,#00cfff); color:#050d1a; border:none; border-radius:8px; cursor:pointer; font-weight:900; transition:transform 0.1s; }
+.btn-check:hover { transform:scale(1.05); }
+
+.feedback { margin-top:10px; padding:10px 14px; border-radius:8px; font-size:13px; font-weight:800; display:none; line-height:1.5; font-family:'Share Tech Mono',monospace; }
+.feedback.ok  { background:rgba(0,255,136,0.1); color:#4ade80; border:1px solid rgba(0,255,136,0.3); display:block; }
+.feedback.err { background:rgba(239,68,68,0.1); color:#fca5a5; border:1px solid rgba(239,68,68,0.3); display:block; }
+
+.hint-btn { display:inline-flex; align-items:center; gap:5px; background:rgba(251,191,36,0.08); border:1px solid rgba(251,191,36,0.3); border-radius:8px; padding:5px 12px; font-size:12px; color:#fbbf24; cursor:pointer; font-weight:800; margin-top:8px; font-family:'Share Tech Mono',monospace; }
+.hint-text { background:rgba(251,191,36,0.06); border-left:2px solid #fbbf24; padding:8px 12px; font-size:13px; color:#fde68a; margin-top:6px; display:none; line-height:1.6; font-family:'Share Tech Mono',monospace; }
+
+.checkbox-group { display:flex; flex-direction:column; gap:7px; margin:10px 0; }
+.checkbox-item { display:flex; align-items:center; gap:10px; background:rgba(0,255,136,0.03); border:1px solid rgba(0,255,136,0.12); border-radius:8px; padding:10px 14px; cursor:pointer; font-size:14px; color:#94a3b8; transition:all 0.15s; }
+.checkbox-item:hover    { background:rgba(0,207,255,0.06); border-color:rgba(0,207,255,0.3); color:#bae6fd; }
+.checkbox-item.selected { background:rgba(0,255,136,0.08); border-color:rgba(0,255,136,0.4); color:#4ade80; }
+.cb-box { font-size:18px; flex-shrink:0; width:20px; }
+
+.drop-zone { background:rgba(0,255,136,0.03); border:1px dashed rgba(0,255,136,0.25); border-radius:8px; padding:12px; min-height:56px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0; }
+.word-chip { background:rgba(0,207,255,0.1); border:1px solid rgba(0,207,255,0.3); border-radius:20px; padding:6px 12px; font-family:'Share Tech Mono',monospace; font-size:13px; cursor:pointer; color:#38bdf8; user-select:none; transition:all 0.15s; }
+.word-chip:hover  { background:rgba(0,207,255,0.2); }
+.word-chip.placed { background:rgba(0,255,136,0.1); border-color:rgba(0,255,136,0.4); color:#4ade80; }
+
+.key-badge { display:inline-block; background:rgba(0,255,136,0.08); border:1px solid rgba(0,255,136,0.25); border-radius:20px; padding:4px 12px; font-family:'Share Tech Mono',monospace; font-size:11px; color:#4ade80; margin:3px; }
+.confetti-row { display:flex; justify-content:center; gap:8px; font-size:24px; margin:10px 0; }
+.emoji-big { font-size:52px; text-align:center; display:block; margin:8px 0; animation:pop 0.5s ease; }
+@keyframes pop { 0%{transform:scale(0)} 80%{transform:scale(1.2)} 100%{transform:scale(1)} }
+.tag-row { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:10px 0; }
+.tag { background:rgba(0,255,136,0.06); border:1px solid rgba(0,255,136,0.2); border-radius:20px; padding:3px 10px; font-size:11px; color:#4ade80; font-family:'Share Tech Mono',monospace; }
+.intro-deco { display:flex; justify-content:center; gap:8px; font-size:22px; margin:8px 0; animation:floatDeco 4s ease-in-out infinite; }
+@keyframes floatDeco { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+
+/* Dancing robots */
+.dance-wrap { display:flex; justify-content:center; gap:20px; align-items:flex-end; margin:14px 0; }
+.vb-dance { filter:drop-shadow(0 0 16px #00ff88); animation:vbDance 0.5s ease-in-out infinite alternate; }
+.vb-dance-left { filter:drop-shadow(0 0 16px #00cfff); animation:vbDanceLeft 0.5s ease-in-out infinite alternate; animation-delay:0.25s; }
+@keyframes vbDance { 0%{transform:translateY(0) rotate(-8deg) scale(1)} 100%{transform:translateY(-18px) rotate(8deg) scale(1.08)} }
+@keyframes vbDanceLeft { 0%{transform:translateY(-18px) rotate(8deg) scale(1.08)} 100%{transform:translateY(0) rotate(-8deg) scale(1)} }
+.stars-burst { display:flex; justify-content:center; gap:4px; font-size:26px; margin:6px 0; overflow:hidden; padding:4px 0; }
+.stars-burst span { animation:starSpin 1.5s ease-in-out infinite; }
+.stars-burst span:nth-child(2){animation-delay:0.15s} .stars-burst span:nth-child(3){animation-delay:0.3s}
+.stars-burst span:nth-child(4){animation-delay:0.45s} .stars-burst span:nth-child(5){animation-delay:0.6s}
+@keyframes starSpin { 0%,100%{transform:scale(1) rotate(0deg)} 50%{transform:scale(1.2) rotate(180deg)} }
+.speech-final { background:rgba(0,255,136,0.08); border:1px solid rgba(0,255,136,0.3); border-radius:12px; padding:14px 18px; margin:10px 0; font-family:'Fredoka One',cursive; font-size:17px; color:#4ade80; text-align:center; animation:speechPop 0.5s ease 0.3s both; }
+@keyframes speechPop { 0%{transform:scale(0.8);opacity:0} 100%{transform:scale(1);opacity:1} }
+
+/* VanBerto mini */
+.vb-mini-wrap { display:flex; align-items:flex-start; gap:10px; margin-bottom:14px; animation:vbFloat 3s ease-in-out infinite; }
+@keyframes vbFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+.vb-mini-svg { width:60px; flex-shrink:0; filter:drop-shadow(0 0 8px #00cfff); }
+.vb-speech { flex:1; background:rgba(0,207,255,0.06); border:1px solid rgba(0,207,255,0.25); border-radius:12px; padding:9px 12px; font-size:13px; color:#7dd3fc; font-weight:700; line-height:1.6; position:relative; }
+.vb-speech::before { content:''; position:absolute; top:12px; left:-9px; border-top:7px solid transparent; border-bottom:7px solid transparent; border-right:10px solid rgba(0,207,255,0.25); }
+
+/* VanBerto intro */
+.vb-full-wrap { width:100%; display:flex; align-items:flex-start; gap:12px; margin-bottom:16px; animation:vbWalk 16s linear infinite; }
+@keyframes vbWalk { 0%{transform:translateX(-20%)} 50%{transform:translateX(20%)} 100%{transform:translateX(-20%)} }
+.vb-full-svg { width:90px; flex-shrink:0; filter:drop-shadow(0 0 14px #00ff88); animation:vbFloat 3s ease-in-out infinite; }
+.vb-eyelid-a { transform-origin:40px 23px; animation:vbBlink 5s ease-in-out infinite; }
+@keyframes vbBlink { 0%,92%,100%{transform:scaleY(0)} 95%{transform:scaleY(1)} }
+.vb-arm-a { transform-origin:63px 44px; animation:vbWave 1.5s ease-in-out infinite; }
+@keyframes vbWave { 0%{transform:rotate(0deg)} 25%{transform:rotate(-18deg)} 50%{transform:rotate(0deg)} 75%{transform:rotate(-18deg)} 100%{transform:rotate(0deg)} }
+.vb-full-balloon { flex:1; background:rgba(0,255,136,0.05); border:1px solid rgba(0,255,136,0.25); border-radius:14px; padding:12px 14px 8px; position:relative; font-family:'Fredoka One',cursive; font-size:clamp(13px,2.2vw,17px); color:#4ade80; min-height:68px; }
+.vb-full-balloon::before { content:''; position:absolute; top:18px; left:-11px; border-top:8px solid transparent; border-bottom:8px solid transparent; border-right:13px solid rgba(0,255,136,0.25); }
+.vb-sig { font-size:10px; color:#374151; margin-top:4px; font-family:'Share Tech Mono',monospace; }
+
+#soundBtn { position:fixed; top:12px; right:12px; z-index:999; background:rgba(0,255,136,0.08); border:1px solid rgba(0,255,136,0.3); border-radius:50%; width:42px; height:42px; font-size:18px; cursor:pointer; backdrop-filter:blur(8px); }
+p.desc { font-size:14px; color:#64748b; line-height:1.7; }
+
+/* Terminal effect for code blocks */
+.terminal { background:#000; border:1px solid #00ff88; border-radius:8px; padding:12px 16px; font-family:'Share Tech Mono',monospace; font-size:13px; color:#00ff88; margin:10px 0; line-height:1.8; }
+.terminal .cmd { color:#38bdf8; }
+.terminal .out { color:#4ade80; }
+.terminal .err { color:#ef4444; }
+
+/* Team name */
+.team-input { width:100%; padding:12px 16px; font-family:'Share Tech Mono',monospace; font-size:18px; background:rgba(0,255,136,0.05); border:2px solid rgba(0,255,136,0.3); border-radius:10px; outline:none; color:#4ade80; text-align:center; margin:8px 0; }
+.team-input::placeholder { color:#374151; font-size:15px; }
+.team-input:focus { border-color:#00ff88; box-shadow:0 0 0 3px rgba(0,255,136,0.1); }
+.team-banner { background:rgba(0,255,136,0.06); border:1px solid rgba(0,255,136,0.2); border-radius:8px; padding:6px 14px; font-family:'Share Tech Mono',monospace; font-size:12px; color:#4ade80; text-align:center; margin-bottom:10px; display:none; }
+
+/* Glossary */
+.gloss-btn { position:fixed; bottom:16px; right:16px; z-index:998; background:rgba(0,207,255,0.15); border:1px solid rgba(0,207,255,0.4); border-radius:50%; width:48px; height:48px; font-size:20px; cursor:pointer; backdrop-filter:blur(8px); color:#38bdf8; transition:all 0.2s; }
+.gloss-btn:hover { background:rgba(0,207,255,0.25); transform:scale(1.1); }
+.gloss-panel { position:fixed; bottom:72px; right:16px; z-index:997; width:min(360px,92vw); max-height:60vh; background:#050d1a; border:1px solid rgba(0,207,255,0.35); border-radius:14px; overflow-y:auto; padding:14px; display:none; backdrop-filter:blur(12px); box-shadow:0 8px 32px rgba(0,0,0,0.5); }
+.gloss-panel h3 { font-family:'Share Tech Mono',monospace; font-size:13px; color:#38bdf8; margin-bottom:10px; text-transform:uppercase; letter-spacing:0.1em; }
+.gloss-item { margin-bottom:10px; padding:8px 10px; background:rgba(0,207,255,0.04); border:1px solid rgba(0,207,255,0.12); border-radius:8px; }
+.gloss-term { font-family:'Share Tech Mono',monospace; font-size:12px; color:#00ff88; font-weight:700; margin-bottom:3px; }
+.gloss-def { font-size:12px; color:#64748b; line-height:1.5; }
+.gloss-locked { opacity:0.3; filter:blur(2px); pointer-events:none; }
+.gloss-new { animation:glossPop 0.4s ease; }
+@keyframes glossPop { 0%{transform:scale(0.9);opacity:0} 100%{transform:scale(1);opacity:1} }
+.gloss-count { font-family:'Share Tech Mono',monospace; font-size:10px; color:#374151; margin-bottom:8px; }
+
+/* Teacher mode */
+.teacher-btn { position:fixed; top:12px; left:12px; z-index:999; background:rgba(251,191,36,0.1); border:1px solid rgba(251,191,36,0.3); border-radius:8px; padding:5px 10px; font-size:11px; font-family:'Share Tech Mono',monospace; color:#fbbf24; cursor:pointer; }
+.teacher-panel { position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.92); overflow-y:auto; padding:20px; display:none; }
+.teacher-panel h2 { font-family:'Fredoka One',cursive; color:#fbbf24; font-size:22px; margin-bottom:14px; text-align:center; }
+.answer-row { display:flex; gap:10px; align-items:flex-start; padding:8px 10px; border-bottom:1px solid rgba(255,255,255,0.05); font-size:13px; }
+.answer-num { font-family:'Share Tech Mono',monospace; color:#fbbf24; font-weight:700; flex-shrink:0; min-width:30px; }
+.answer-q { color:#94a3b8; flex:1; line-height:1.5; }
+.answer-a { font-family:'Share Tech Mono',monospace; color:#4ade80; flex:1; font-weight:700; line-height:1.5; }
+
+/* ACESSO NEGADO overlay */
+.denied-overlay { position:fixed; inset:0; z-index:9998; background:rgba(239,68,68,0.15); display:none; align-items:center; justify-content:center; pointer-events:none; animation:deniedFlash 0.5s ease; }
+.denied-overlay.show { display:flex; }
+.denied-text { font-family:'Share Tech Mono',monospace; font-size:clamp(22px,6vw,42px); color:#ef4444; font-weight:900; text-align:center; letter-spacing:0.15em; text-shadow:0 0 20px #ef4444; animation:deniedShake 0.5s ease; }
+@keyframes deniedFlash { 0%{opacity:0} 20%{opacity:1} 80%{opacity:1} 100%{opacity:0} }
+@keyframes deniedShake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+
+/* Curiosity popup */
+.curiosity-overlay { position:fixed; inset:0; z-index:9990; background:rgba(0,0,0,0.7); display:none; align-items:center; justify-content:center; padding:20px; }
+.curiosity-overlay.show { display:flex; }
+.curiosity-box { background:#050d1a; border:1px solid rgba(0,255,136,0.4); border-radius:16px; padding:20px; max-width:420px; width:100%; text-align:center; animation:curiosityPop 0.3s ease; }
+@keyframes curiosityPop { 0%{transform:scale(0.8);opacity:0} 100%{transform:scale(1);opacity:1} }
+.curiosity-emoji { font-size:36px; margin-bottom:8px; }
+.curiosity-title { font-family:'Share Tech Mono',monospace; font-size:11px; color:#fbbf24; text-transform:uppercase; letter-spacing:0.1em; margin-bottom:8px; }
+.curiosity-text { font-size:14px; color:#e2e8f0; line-height:1.7; margin-bottom:14px; }
+.curiosity-btn { background:linear-gradient(135deg,#00ff88,#00cfff); color:#050d1a; border:none; border-radius:8px; padding:10px 24px; font-family:'Fredoka One',cursive; font-size:16px; cursor:pointer; }
+
+/* GLITCH message */
+.glitch-msg { position:fixed; top:60px; left:50%; transform:translateX(-50%); z-index:9985; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.4); border-radius:10px; padding:8px 16px; font-family:'Share Tech Mono',monospace; font-size:12px; color:#fca5a5; max-width:340px; text-align:center; display:none; animation:glitchFade 3s ease forwards; }
+@keyframes glitchFade { 0%{opacity:0;transform:translateX(-50%) translateY(-10px)} 15%{opacity:1;transform:translateX(-50%) translateY(0)} 75%{opacity:1} 100%{opacity:0} }
+
+/* Medals */
+.medal-display { font-size:64px; text-align:center; margin:8px 0; animation:medalDrop 0.6s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes medalDrop { 0%{transform:translateY(-40px) scale(0.5);opacity:0} 100%{transform:translateY(0) scale(1);opacity:1} }
+.medal-label { font-family:'Fredoka One',cursive; font-size:22px; text-align:center; margin-bottom:6px; }
+.medal-gold   { color:#fbbf24; text-shadow:0 0 20px rgba(251,191,36,0.6); }
+.medal-silver { color:#94a3b8; text-shadow:0 0 20px rgba(148,163,184,0.6); }
+.medal-bronze { color:#fb923c; text-shadow:0 0 20px rgba(251,146,60,0.6); }
+
+/* Leaderboard */
+.lb-row { display:grid; grid-template-columns:30px 1fr auto auto; gap:8px; align-items:center; padding:8px 10px; border-bottom:1px solid rgba(255,255,255,0.05); font-family:'Share Tech Mono',monospace; font-size:12px; }
+.lb-pos { color:#fbbf24; font-weight:700; }
+.lb-team { color:#e2e8f0; }
+.lb-errors { color:#f87171; }
+.lb-medal { font-size:16px; }
+.lb-input-row { display:flex; gap:8px; margin:10px 0; }
+.lb-input { flex:1; padding:8px 12px; font-family:'Share Tech Mono',monospace; font-size:13px; background:rgba(251,191,36,0.06); border:1px solid rgba(251,191,36,0.3); border-radius:8px; color:#fbbf24; outline:none; }
+
+@keyframes glossNotifAnim {
+  0%{opacity:0;transform:translateY(10px)} 15%{opacity:1;transform:translateY(0)}
+  75%{opacity:1} 100%{opacity:0;transform:translateY(-5px)}
+}
+</style>
+</head>
+<body>
+<button id="soundBtn" onclick="toggleSound()">&#128266;</button>
+<div id="app">
+<div class="team-banner" id="teamBanner">&#128187; EQUIPA: <span id="teamDisplay"></span></div>
+
+<!-- INTRO -->
+<div id="s0" class="screen active">
+  <span class="emoji-big">&#128187;</span>
+  <h1>Escape Room de TIC!</h1>
+  <div class="year-badge">&#128187; 5.&#186; e 6.&#186; Ano — 2.&#186; Ciclo</div>
+  <div class="teacher-badge">&#128105;&#8205;&#127979; Professora: Vanda V&#225;rzea</div>
+  <div class="intro-deco">&#128274; &#128187; &#129302; &#127760; &#128272; &#128170; &#10024;</div>
+  <div class="vb-full-wrap">
+    <svg class="vb-full-svg" viewBox="0 0 80 80">
+      <defs><linearGradient id="bg0" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vg0" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs>
+      <circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.15)"/>
+      <rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bg0)"/>
+      <circle cx="40" cy="46" r="7" fill="#6b7280"/>
+      <rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bg0)"/>
+      <rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vg0)"/>
+      <rect class="vb-eyelid-a" x="26" y="15" width="28" height="16" rx="8" fill="#dcfce7" opacity="0.9"/>
+      <circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/>
+      <line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/>
+      <circle cx="40" cy="3" r="2.5" fill="#00ff88"/>
+      <rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/>
+      <rect class="vb-arm-a" x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/>
+      <rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/>
+      <rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/>
+    </svg>
+    <div class="vb-full-balloon">
+      <div>&#128075; Ol&#225;! Sou o VanBerto's! O hacker malvado GLITCH invadiu o sistema e bloqueou os dados! Vamos derrot&#225;-lo? &#128187;</div>
+      <div class="vb-sig">&#169; Professora Vanda V&#225;rzea</div>
+    </div>
+  </div>
+  <div class="card">
+    <p class="desc" style="text-align:center;color:#64748b;">
+      O hacker <strong style="color:#ef4444;">GLITCH</strong> bloqueou o servidor da escola! &#128272;<br>
+      Resolve os <strong style="color:#00ff88;">20 missões</strong> de TIC para recuperar os dados!
+    </p>
+    <div class="tag-row" style="margin-top:10px;">
+      <span class="tag">&#128187; Hardware/Software</span>
+      <span class="tag">&#128190; Sist. Operativos</span>
+      <span class="tag">&#127760; Internet</span>
+      <span class="tag">&#128272; Ciberseguran&#231;a</span>
+      <span class="tag">&#129302; Intelig&#234;ncia Artificial</span>
+    </div>
+  </div>
+  <div style="margin:10px 0;">
+    <p style="font-size:13px;color:#374151;text-align:center;margin-bottom:6px;font-family:'Share Tech Mono',monospace;">NOME DA EQUIPA (opcional):</p>
+    <input class="team-input" id="teamName" type="text" placeholder="Ex: Cyber Hawks, Team GLITCH..." maxlength="30">
+  </div>
+  <button class="btn btn-start" onclick="startGame()">&#9654; INICIAR MISS&#195;O</button>
+</div>
+
+<!-- D1: Hardware vs Software -->
+<div id="s1" class="screen">
+  <div class="prog-row"><span class="prog-label">[01/20] 💻 Hardware vs Software ▓░░░░░░░░░░░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:0%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm1)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm1)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm1)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#128187; Hardware &#233; o que podes tocar. Software &#233; o que executa. Sabes distinguir? &#129300;</div>
+  </div>
+  <div class="card blue">
+    <div class="stage-header"><div class="stage-num">1</div><h2>Hardware vs Software &#128187;</h2></div>
+    <div class="clue-box">GLITCH pergunta:<br><br>Qual das seguintes op&#231;&#245;es &#233; um exemplo de <strong>SOFTWARE</strong>?</div>
+    <div class="options-grid" id="o1">
+      <button class="opt-btn" onclick="checkMC(this,1,false,'s2')">&#9000;&#65039; Teclado</button>
+      <button class="opt-btn" onclick="checkMC(this,1,false,'s2')">&#128250; Monitor</button>
+      <button class="opt-btn" onclick="checkMC(this,1,true,'s2')">&#127760; Navegador Web</button>
+      <button class="opt-btn" onclick="checkMC(this,1,false,'s2')">&#128190; Disco Rígido</button>
+    </div>
+    <div id="fb1" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h1')">&#128161; DICA</span>
+    <div id="h1" class="hint-text">Hardware = componentes físicos que podes tocar (teclado, monitor, disco). Software = programas e aplicações que correm no computador.</div>
+  </div>
+</div>
+
+<!-- D2: Componentes do computador -->
+<div id="s2" class="screen">
+  <div class="prog-row"><span class="prog-label">[02/20] ⚙️ Componentes Internos ▓▓░░░░░░░░░░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:5%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm2)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm2)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm2)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#9881;&#65039; O processador &#233; o "c&#233;rebro" do computador! Sabes o que faz a RAM? &#128170;</div>
+  </div>
+  <div class="card purple">
+    <div class="stage-header"><div class="stage-num">2</div><h2>Componentes do Computador &#9881;&#65039;</h2></div>
+    <div class="clue-box">GLITCH pergunta:<br><br>Seleciona <strong>todos</strong> os componentes de <strong>hardware interno</strong> de um computador:</div>
+    <div class="checkbox-group" id="cbs2">
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> &#9881;&#65039; Processador (CPU)</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> &#128241; Microsoft Word</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> &#128190; Mem&#243;ria RAM</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> &#128268; Placa Gr&#225;fica (GPU)</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> &#127760; Google Chrome</div>
+    </div>
+    <button class="btn btn-green" style="margin-top:10px;" onclick="checkCBs('cbs2',[true,false,true,true,false],'fb2','s3','CORRETO! CPU, RAM e GPU são hardware interno. Word e Chrome são software! Chave 2 desbloqueada!')">Verificar &#10004;</button>
+    <div id="fb2" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h2')">&#128161; DICA</span>
+    <div id="h2" class="hint-text">Hardware interno = componentes físicos dentro do computador. Software = programas instalados (Word, Chrome são programas).</div>
+  </div>
+</div>
+
+<!-- D3: Sistema Operativo -->
+<div id="s3" class="screen">
+  <div class="prog-row"><span class="prog-label">[03/20] 💾 Sistemas Operativos ▓▓▓░░░░░░░░░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:10%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm3)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm3)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm3)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#128190; O sistema operativo gere todos os recursos do computador! Conheces alguns? &#128170;</div>
+  </div>
+  <div class="card cyan">
+    <div class="stage-header"><div class="stage-num">3</div><h2>Sistemas Operativos &#128190;</h2></div>
+    <div class="clue-box">GLITCH pergunta:<br><br>Qual das seguintes op&#231;&#245;es &#160;<strong>N&#195;O</strong> &#233; um sistema operativo?</div>
+    <div class="options-grid" id="o3">
+      <button class="opt-btn" onclick="checkMC(this,3,false,'s4')">&#129695; Windows 11</button>
+      <button class="opt-btn" onclick="checkMC(this,3,false,'s4')">&#127822; macOS</button>
+      <button class="opt-btn" onclick="checkMC(this,3,false,'s4')">&#128039; Linux</button>
+      <button class="opt-btn" onclick="checkMC(this,3,true,'s4')">&#127760; Google Chrome</button>
+    </div>
+    <div id="fb3" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h3')">&#128161; DICA</span>
+    <div id="h3" class="hint-text">Sistemas operativos: Windows, macOS, Linux, Android, iOS. O Google Chrome é um navegador web (software de aplicação), não um SO!</div>
+  </div>
+</div>
+
+<!-- D4: Como funciona a Internet -->
+<div id="s4" class="screen">
+  <div class="prog-row"><span class="prog-label">[04/20] 🌐 Como Funciona a Internet ▓▓▓▓░░░░░░░░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:15%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm4" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm4)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm4)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm4)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#127760; A Internet &#233; uma rede global de computadores! Sabes o que &#233; um endere&#231;o IP? &#128170;</div>
+  </div>
+  <div class="card amber">
+    <div class="stage-header"><div class="stage-num">4</div><h2>Como Funciona a Internet &#127760;</h2></div>
+    <div class="clue-box">GLITCH pergunta:<br><br>O que &#233; um endere&#231;o <strong>IP</strong>?</div>
+    <div class="options-grid" id="o4">
+      <button class="opt-btn" onclick="checkMC(this,4,false,'s5')">Um tipo de vírus informático</button>
+      <button class="opt-btn" onclick="checkMC(this,4,true,'s5')">Um endereço único que identifica um dispositivo na rede</button>
+      <button class="opt-btn" onclick="checkMC(this,4,false,'s5')">O nome de um sistema operativo</button>
+      <button class="opt-btn" onclick="checkMC(this,4,false,'s5')">Um programa de edição de imagem</button>
+    </div>
+    <div id="fb4" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h4')">&#128161; DICA</span>
+    <div id="h4" class="hint-text">IP = Internet Protocol. É como a "morada" do teu dispositivo na internet — um número único que permite identificar e comunicar com ele.</div>
+  </div>
+</div>
+
+<!-- D5: Passwords seguras -->
+<div id="s5" class="screen">
+  <div class="prog-row"><span class="prog-label">[05/20] 🔐 Passwords Seguras ▓▓▓▓▓░░░░░░░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:20%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm5" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm5" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm5)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm5)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm5)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#128274; Uma boa password &#233; a tua primeira linha de defesa! Qual &#233; a mais segura? &#128272;</div>
+  </div>
+  <div class="card red">
+    <div class="stage-header"><div class="stage-num">5</div><h2>Passwords Seguras &#128274;</h2></div>
+    <div class="clue-box">GLITCH est&#225; a tentar adivinhar a tua password!<br><br>Qual destas passwords &#233; a <strong>mais segura</strong>?</div>
+    <div class="options-grid" id="o5">
+      <button class="opt-btn" onclick="checkMC(this,5,false,'s6')">&#128100; pedro2010</button>
+      <button class="opt-btn" onclick="checkMC(this,5,false,'s6')">&#128273; 123456</button>
+      <button class="opt-btn" onclick="checkMC(this,5,true,'s6')">&#128170; Xk#9mP!2qL</button>
+      <button class="opt-btn" onclick="checkMC(this,5,false,'s6')">&#128007; coelho</button>
+    </div>
+    <div id="fb5" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h5')">&#128161; DICA</span>
+    <div id="h5" class="hint-text">Uma password segura tem: mais de 8 caracteres, letras maiúsculas e minúsculas, números E símbolos especiais (#, !, @). Nunca uses o teu nome ou datas de nascimento!</div>
+  </div>
+</div>
+
+<!-- D6: Phishing e ameaças online -->
+<div id="s6" class="screen">
+  <div class="prog-row"><span class="prog-label">[06/20] ⚠️ Phishing e Ameaças ▓▓▓▓▓▓░░░░░░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:25%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm6" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm6" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm6)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm6)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm6)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#9888;&#65039; Phishing &#233; uma armadilha! O GLITCH usa este truque. Aprende a reconhec&#234;-lo! &#128272;</div>
+  </div>
+  <div class="card pink">
+    <div class="stage-header"><div class="stage-num">6</div><h2>Phishing e Ameaças &#9888;&#65039;</h2></div>
+    <div class="clue-box">GLITCH enviou um e-mail:<br><br><em>"Parab&#233;ns! Ganhaste um pr&#233;mio de 1000&#8364;! Clica aqui e introduz os teus dados banc&#225;rios para receber!"</em><br><br>O que deve fazer o utilizador?</div>
+    <div class="options-grid" id="o6">
+      <button class="opt-btn" onclick="checkMC(this,6,false,'s7')">&#128184; Introduzir os dados rapidamente</button>
+      <button class="opt-btn" onclick="checkMC(this,6,false,'s7')">&#128279; Partilhar o link com amigos</button>
+      <button class="opt-btn" onclick="checkMC(this,6,true,'s7')">&#128465;&#65039; Ignorar e apagar o e-mail — é phishing!</button>
+      <button class="opt-btn" onclick="checkMC(this,6,false,'s7')">&#128222; Ligar para o número no e-mail</button>
+    </div>
+    <div id="fb6" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h6')">&#128161; DICA</span>
+    <div id="h6" class="hint-text">Phishing = e-mails falsos que tentam roubar dados. Sinais de alerta: prémios inesperados, urgência, pedidos de dados bancários. Nunca cliques em links suspeitos!</div>
+  </div>
+</div>
+
+<!-- D7: Ordenar frase sobre cibersegurança -->
+<div id="s7" class="screen">
+  <div class="prog-row"><span class="prog-label">[07/20] 🔒 Cibersegurança ▓▓▓▓▓▓▓░░░░░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:30%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm7" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm7" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm7)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm7)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm7)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#128272; O GLITCH baralhrou a regra de ouro da ciberseguran&#231;a! Reconstr&#243;i-a! &#128292;</div>
+  </div>
+  <div class="card lime">
+    <div class="stage-header"><div class="stage-num">7</div><h2>A Regra de Ouro &#128272;</h2></div>
+    <div class="clue-box">GLITCH baralhrou uma regra importante de ciberseguran&#231;a.<br>P&#245;e as palavras na ordem certa!</div>
+    <p style="font-size:12px;color:#374151;margin-bottom:6px;">Clica nas palavras pela ordem certa. Clica numa j&#225; colocada para a remover:</p>
+    <div class="drop-zone" id="dz7"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;">
+      <div class="word-chip" onclick="placeWord(this,'ninguém')">ninguém</div>
+      <div class="word-chip" onclick="placeWord(this,'Nunca')">Nunca</div>
+      <div class="word-chip" onclick="placeWord(this,'a')">a</div>
+      <div class="word-chip" onclick="placeWord(this,'partilhes')">partilhes</div>
+      <div class="word-chip" onclick="placeWord(this,'palavra-passe')">palavra-passe</div>
+      <div class="word-chip" onclick="placeWord(this,'com')">com</div>
+    </div>
+    <button class="btn btn-blue" onclick="checkPhrase()">Verificar &#10004;</button>
+    <div id="fb7" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h7')">&#128161; DICA</span>
+    <div id="h7" class="hint-text">Começa com "Nunca partilhes a..." — o que nunca deves partilhar? E com quem não deves partilhar?</div>
+  </div>
+</div>
+
+<!-- D8: Direitos digitais e privacidade -->
+<div id="s8" class="screen">
+  <div class="prog-row"><span class="prog-label">[08/20] 👁️ Privacidade Digital ▓▓▓▓▓▓▓▓░░░░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:35%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm8" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm8" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm8)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm8)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm8)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#128065;&#65039; Os teus dados pessoais s&#227;o valiosos! Sabes o que &#233; a privacidade digital? &#128272;</div>
+  </div>
+  <div class="card orange">
+    <div class="stage-header"><div class="stage-num">8</div><h2>Privacidade Digital &#128065;&#65039;</h2></div>
+    <div class="clue-box">Seleciona todas as afirma&#231;&#245;es <strong>corretas</strong> sobre privacidade online:</div>
+    <div class="checkbox-group" id="cbs8">
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> Devo ler as pol&#237;ticas de privacidade antes de aceitar.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> &#201; seguro partilhar a minha morada em redes sociais p&#250;blicas.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> As apps podem recolher dados sobre a minha localiza&#231;&#227;o.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> Posso partilhar fotos de outras pessoas sem a sua autoriza&#231;&#227;o.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> Devo usar configura&#231;&#245;es de privacidade nas redes sociais.</div>
+    </div>
+    <button class="btn btn-purple" style="margin-top:10px;" onclick="checkCBs('cbs8',[true,false,true,false,true],'fb8','s9','CORRETO! Proteger a privacidade online é essencial! Chave 8 desbloqueada!')">Verificar &#10004;</button>
+    <div id="fb8" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h8')">&#128161; DICA</span>
+    <div id="h8" class="hint-text">Nunca partilhes morada em público. Partilhar fotos de outros sem autorização viola a privacidade. Configura sempre a privacidade das tuas redes sociais!</div>
+  </div>
+</div>
+
+<!-- D9: Inteligência Artificial -->
+<div id="s9" class="screen">
+  <div class="prog-row"><span class="prog-label">[09/20] 🤖 Inteligência Artificial ▓▓▓▓▓▓▓▓▓░░░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:40%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm9" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm9" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm9)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm9)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm9)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#129302; Intelig&#234;ncia Artificial! Eu sou um rob&#244; mas n&#227;o sou IA. Sabes a diferen&#231;a? &#128170;</div>
+  </div>
+  <div class="card teal">
+    <div class="stage-header"><div class="stage-num">9</div><h2>Intelig&#234;ncia Artificial &#129302;</h2></div>
+    <div class="clue-box">GLITCH pergunta:<br><br>Qual das seguintes op&#231;&#245;es &#233; um exemplo de <strong>Intelig&#234;ncia Artificial</strong> em uso no dia-a-dia?</div>
+    <div class="options-grid" id="o9">
+      <button class="opt-btn" onclick="checkMC(this,9,false,'s10')">&#128190; Uma calculadora de bolso</button>
+      <button class="opt-btn" onclick="checkMC(this,9,true,'s10')">&#129302; Um assistente virtual que reconhece a tua voz</button>
+      <button class="opt-btn" onclick="checkMC(this,9,false,'s10')">&#128267; Uma lâmpada que liga com um interruptor</button>
+      <button class="opt-btn" onclick="checkMC(this,9,false,'s10')">&#128250; Um televisor com telecomando</button>
+    </div>
+    <div id="fb9" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h9')">&#128161; DICA</span>
+    <div id="h9" class="hint-text">IA aprende com dados e toma decisões. Assistentes de voz (Siri, Alexa), recomendações do YouTube, carros autónomos — todos usam IA. Uma calculadora apenas executa operações fixas.</div>
+  </div>
+</div>
+
+<!-- D10: IA — vantagens e riscos -->
+<div id="s10" class="screen">
+  <div class="prog-row"><span class="prog-label">[10/20] 🧠 IA — Vantagens e Riscos ▓▓▓▓▓▓▓▓▓▓░░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:45%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm10" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm10" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm10)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm10)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm10)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#129504; A IA pode ajudar muito, mas tamb&#233;m tem riscos. Sabes distinguir? &#9888;&#65039;</div>
+  </div>
+  <div class="card purple">
+    <div class="stage-header"><div class="stage-num">10</div><h2>IA — Vantagens e Riscos &#129504;</h2></div>
+    <div class="clue-box">Seleciona as afirma&#231;&#245;es <strong>verdadeiras</strong> sobre Intelig&#234;ncia Artificial:</div>
+    <div class="checkbox-group" id="cbs10">
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> A IA pode ajudar m&#233;dicos a diagnosticar doen&#231;as.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> A IA &#233; sempre 100% imparcial e nunca erra.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> A IA pode criar deepfakes — v&#237;deos falsos muito realistas.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> A IA aprende a partir de grandes quantidades de dados.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> Toda a informa&#231;&#227;o gerada por IA &#233; sempre verdadeira.</div>
+    </div>
+    <button class="btn btn-blue" style="margin-top:10px;" onclick="checkCBs('cbs10',[true,false,true,true,false],'fb10','s11','CORRETO! A IA tem vantagens mas também riscos como deepfakes e erros. Chave 10 desbloqueada!')">Verificar &#10004;</button>
+    <div id="fb10" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h10')">&#128161; DICA</span>
+    <div id="h10" class="hint-text">A IA comete erros e pode ter preconceitos dos dados com que foi treinada. Informação de IA deve ser sempre verificada — não é infalível!</div>
+  </div>
+</div>
+
+<!-- D11: Tipos de malware -->
+<div id="s11" class="screen">
+  <div class="prog-row"><span class="prog-label">[11/20] 🐛 Tipos de Malware ▓▓▓▓▓▓▓▓▓▓▓░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:50%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm11" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm11" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm11)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm11)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm11)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#128027; GLITCH usa malware para atacar! Sabes o que &#233; um ransomware? &#128272;</div>
+  </div>
+  <div class="card red">
+    <div class="stage-header"><div class="stage-num">11</div><h2>Tipos de Malware &#128027;</h2></div>
+    <div class="clue-box">GLITCH pergunta:<br><br>O <strong>ransomware</strong> &#233; um tipo de malware que:</div>
+    <div class="options-grid" id="o11">
+      <button class="opt-btn" onclick="checkMC(this,11,false,'s13')">&#128267; Apaga todas as luzes do computador</button>
+      <button class="opt-btn" onclick="checkMC(this,11,true,'s13')">&#128274; Encripta os ficheiros e pede dinheiro para os recuperar</button>
+      <button class="opt-btn" onclick="checkMC(this,11,false,'s13')">&#128250; Muda o papel de parede do computador</button>
+      <button class="opt-btn" onclick="checkMC(this,11,false,'s13')">&#9993;&#65039; Envia e-mails em teu nome</button>
+    </div>
+    <div id="fb11" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h11')">&#128161; DICA</span>
+    <div id="h11" class="hint-text">Ransom = resgate em inglês. O ransomware "sequestra" os teus ficheiros, encriptando-os, e exige um pagamento para os devolver. É um dos ataques mais perigosos!</div>
+  </div>
+</div>
+
+<!-- D12: Código final — decifrar GLITCH -->
+
+<!-- ===== M13: HTTP vs HTTPS ===== -->
+<div id="s13" class="screen">
+  <div class="prog-row"><span class="prog-label">[13/20] 🌍 O que é o DNS ▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:60%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm13" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm13" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm13)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm13)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm13)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#128274; HTTP vs HTTPS — qual a diferença? Uma delas é muito mais segura! &#128272;</div>
+  </div>
+  <div class="card cyan">
+    <div class="stage-header"><div class="stage-num">13</div><h2>HTTP vs HTTPS &#128274;</h2></div>
+    <div class="clue-box">GLITCH pergunta:<br><br>O que significa o <strong>S</strong> no protocolo <strong>HTTPS</strong>?</div>
+    <div class="options-grid" id="o13">
+      <button class="opt-btn" onclick="checkMC(this,13,false,'s14')">&#128640; Speed — mais rápido</button>
+      <button class="opt-btn" onclick="checkMC(this,13,true,'s14')">&#128274; Secure — a ligação é encriptada</button>
+      <button class="opt-btn" onclick="checkMC(this,13,false,'s14')">&#127760; Standard — protocolo padrão</button>
+      <button class="opt-btn" onclick="checkMC(this,13,false,'s14')">&#128190; Storage — armazena dados</button>
+    </div>
+    <div id="fb13" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h13')">&#128161; DICA</span>
+    <div id="h13" class="hint-text">HTTPS = HyperText Transfer Protocol Secure. O "S" indica que os dados trocados entre o teu browser e o servidor são encriptados — muito mais seguro que HTTP!</div>
+  </div>
+</div>
+
+<!-- ===== M14: DNS ===== -->
+<div id="s14" class="screen">
+  <div class="prog-row"><span class="prog-label">[14/20] 🌐 Protocolos de Rede ▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:65%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm14" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm14" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm14)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm14)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm14)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#127758; O DNS é como uma agenda de contactos da internet! Sabes o que faz? &#128290;</div>
+  </div>
+  <div class="card blue">
+    <div class="stage-header"><div class="stage-num">14</div><h2>O que é o DNS? &#127758;</h2></div>
+    <div class="clue-box">GLITCH pergunta:<br><br>Qual é a função do <strong>DNS</strong> (Domain Name System)?</div>
+    <div class="options-grid" id="o14">
+      <button class="opt-btn" onclick="checkMC(this,14,false,'s15')">&#128272; Proteger o computador de vírus</button>
+      <button class="opt-btn" onclick="checkMC(this,14,true,'s15')">&#128222; Traduzir nomes de domínio (ex: google.com) em endereços IP</button>
+      <button class="opt-btn" onclick="checkMC(this,14,false,'s15')">&#128190; Armazenar ficheiros na cloud</button>
+      <button class="opt-btn" onclick="checkMC(this,14,false,'s15')">&#128246; Comprimir dados para envio</button>
+    </div>
+    <div id="fb14" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h14')">&#128161; DICA</span>
+    <div id="h14" class="hint-text">Quando escreves "google.com" no browser, o DNS traduz esse nome para o endereço IP real do servidor (ex: 142.250.185.46). É como uma agenda que converte nomes em números!</div>
+  </div>
+</div>
+
+<!-- ===== M15: Protocolos de rede ===== -->
+<div id="s15" class="screen">
+  <div class="prog-row"><span class="prog-label">[15/20] ©️ Direitos de Autor ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:70%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm15" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm15" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm15)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm15)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm15)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#127760; Os protocolos são as "regras" de comunicação da internet! Qual serve para e-mail? &#128140;</div>
+  </div>
+  <div class="card purple">
+    <div class="stage-header"><div class="stage-num">15</div><h2>Protocolos de Rede &#127760;</h2></div>
+    <div class="clue-box">Seleciona as afirmações <strong>corretas</strong> sobre protocolos:</div>
+    <div class="checkbox-group" id="cbs15">
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> HTTP e HTTPS são usados para navegar na web.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> FTP serve para transferir ficheiros entre computadores.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> O protocolo Wi-Fi substitui completamente o TCP/IP.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> SMTP é usado para enviar e-mails.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> DNS e HTTP são o mesmo protocolo.</div>
+    </div>
+    <button class="btn btn-blue" style="margin-top:10px;" onclick="checkCBs('cbs15',[true,true,false,true,false],'fb15','s16','CORRETO! HTTP/HTTPS para web, FTP para ficheiros, SMTP para e-mail. Chave 15 desbloqueada!')">Verificar &#10004;</button>
+    <div id="fb15" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h15')">&#128161; DICA</span>
+    <div id="h15" class="hint-text">HTTP/HTTPS = web. FTP = transferência de ficheiros. SMTP = envio de e-mail. DNS = tradução de nomes. TCP/IP é a base de toda a internet — o Wi-Fi é só o meio físico!</div>
+  </div>
+</div>
+
+<!-- ===== M16: Direitos de autor ===== -->
+<div id="s16" class="screen">
+  <div class="prog-row"><span class="prog-label">[16/20] 💾 Licenças de Software ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:75%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm16" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm16" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm16)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm16)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm16)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#169;&#65039; Direitos de autor! Usar imagens da internet sem permissão pode ser ilegal! &#9878;&#65039;</div>
+  </div>
+  <div class="card amber">
+    <div class="stage-header"><div class="stage-num">16</div><h2>Direitos de Autor &#169;&#65039;</h2></div>
+    <div class="clue-box">GLITCH pergunta:<br><br>A Ana quer usar uma imagem do Google para o seu trabalho escolar.<br>O que deve fazer?</div>
+    <div class="options-grid" id="o16">
+      <button class="opt-btn" onclick="checkMC(this,16,false,'s17')">&#128247; Copiar a imagem diretamente — está na internet, é pública</button>
+      <button class="opt-btn" onclick="checkMC(this,16,false,'s17')">&#128100; Usar a imagem e dizer que foi ela a criar</button>
+      <button class="opt-btn" onclick="checkMC(this,16,true,'s17')">&#9878;&#65039; Procurar imagens com licença Creative Commons ou de domínio público</button>
+      <button class="opt-btn" onclick="checkMC(this,16,false,'s17')">&#128260; Mudar as cores da imagem para ser considerada sua</button>
+    </div>
+    <div id="fb16" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h16')">&#128161; DICA</span>
+    <div id="h16" class="hint-text">Estar na internet NÃO significa ser gratuita ou livre de direitos! Creative Commons (CC) são licenças que permitem usar obras com condições específicas. Sempre verifica a licença antes de usar!</div>
+  </div>
+</div>
+
+<!-- ===== M17: Licenças de software ===== -->
+<div id="s17" class="screen">
+  <div class="prog-row"><span class="prog-label">[17/20] 💔 Ciberbullying ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:80%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm17" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm17" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm17)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm17)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm17)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#128190; Software gratuito não é sempre livre! Conheces os tipos de licença? &#128290;</div>
+  </div>
+  <div class="card lime">
+    <div class="stage-header"><div class="stage-num">17</div><h2>Licenças de Software &#128190;</h2></div>
+    <div class="clue-box">Liga cada conceito à sua definição correta:</div>
+    <div class="checkbox-group" id="cbs17">
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> <strong>Freeware</strong> — software gratuito mas o código-fonte não é disponibilizado.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> <strong>Open Source</strong> — o código-fonte está disponível e pode ser modificado.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> <strong>Shareware</strong> — software pago que não pode ser partilhado de forma alguma.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> <strong>Software proprietário</strong> — o código-fonte pertence à empresa e não é partilhado.</div>
+    </div>
+    <button class="btn btn-green" style="margin-top:10px;" onclick="checkCBs('cbs17',[true,true,false,true],'fb17','s18','CORRETO! Freeware=gratuito sem código, Open Source=código aberto, Proprietário=código fechado. Chave 17!')">Verificar &#10004;</button>
+    <div id="fb17" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h17')">&#128161; DICA</span>
+    <div id="h17" class="hint-text">Shareware é software que podes experimentar gratuitamente por tempo limitado — não é "pago que não pode ser partilhado". Exemplos Open Source: Linux, Firefox, LibreOffice.</div>
+  </div>
+</div>
+
+<!-- ===== M18: Ciberbullying ===== -->
+<div id="s18" class="screen">
+  <div class="prog-row"><span class="prog-label">[18/20] 🖥️ Pegada Digital ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:85%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm18" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm18" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm18)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm18)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm18)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#128148; Ciberbullying é assédio online. Como devemos reagir? &#128272;</div>
+  </div>
+  <div class="card red">
+    <div class="stage-header"><div class="stage-num">18</div><h2>Ciberbullying &#128148;</h2></div>
+    <div class="clue-box">GLITCH pergunta:<br><br>O Miguel está a receber mensagens ofensivas repetidas de um colega nas redes sociais. O que deve fazer?</div>
+    <div class="options-grid" id="o18">
+      <button class="opt-btn" onclick="checkMC(this,18,false,'s19')">&#128544; Responder com mensagens ainda mais ofensivas</button>
+      <button class="opt-btn" onclick="checkMC(this,18,false,'s19')">&#128100; Ignorar para sempre e não contar a ninguém</button>
+      <button class="opt-btn" onclick="checkMC(this,18,true,'s19')">&#128247; Guardar provas, bloquear o utilizador e contar a um adulto de confiança</button>
+      <button class="opt-btn" onclick="checkMC(this,18,false,'s19')">&#128465;&#65039; Apagar a conta nas redes sociais</button>
+    </div>
+    <div id="fb18" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h18')">&#128161; DICA</span>
+    <div id="h18" class="hint-text">Nunca respondas com agressividade — piora a situação. Guarda sempre as provas (screenshots), bloqueia o agressor e conta a um adulto de confiança ou professor!</div>
+  </div>
+</div>
+
+<!-- ===== M19: Huella digital ===== -->
+<div id="s19" class="screen">
+  <div class="prog-row"><span class="prog-label">[19/20] 🔑 Código ASCII ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:91%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm19" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm19" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm19)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm19)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm19)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#128421;&#65039; A tua pegada digital é permanente! O que colocas online fica para sempre. &#9888;&#65039;</div>
+  </div>
+  <div class="card orange">
+    <div class="stage-header"><div class="stage-num">19</div><h2>Pegada Digital &#128421;&#65039;</h2></div>
+    <div class="clue-box">Seleciona as afirmações <strong>verdadeiras</strong> sobre a pegada digital:</div>
+    <div class="checkbox-group" id="cbs19">
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> Tudo o que publico online pode ser visto por outros, mesmo anos depois.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> Ao apagar uma publicação, ela desaparece completamente da internet.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> Os cookies dos sites fazem parte da minha pegada digital.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> As pesquisas que faço no Google não deixam rasto nenhum.</div>
+      <div class="checkbox-item" onclick="toggleCB(this)"><span class="cb-box">&#9744;</span> Devo pensar bem antes de publicar — o que está online é difícil de apagar.</div>
+    </div>
+    <button class="btn btn-amber" style="margin-top:10px;" onclick="checkCBs('cbs19',[true,false,true,false,true],'fb19','s20','CORRETO! A pegada digital é permanente. Apagar não garante que desapareceu. Pensa antes de publicar! Chave 19!')">Verificar &#10004;</button>
+    <div id="fb19" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h19')">&#128161; DICA</span>
+    <div id="h19" class="hint-text">Apagar uma publicação não significa que ela desapareceu — alguém pode ter tirado screenshot. As pesquisas ficam registadas nos servidores. Cookies rastreiam o teu comportamento online!</div>
+  </div>
+</div>
+
+<!-- ===== M20: Código final ASCII ===== -->
+<div id="s20" class="screen">
+  <div class="prog-row"><span class="prog-label">[20/20] 🏆 Missão Final &#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;</span></div>
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:95%"></div></div>
+  <div class="vb-mini-wrap">
+    <svg class="vb-mini-svg" viewBox="0 0 80 80"><defs><linearGradient id="bm20" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vm20" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cfff"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.1)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bm20)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bm20)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vm20)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="12" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#d1fae5"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a"/></svg>
+    <div class="vb-speech">&#128274; &#218;LTIMA MISS&#195;O! Usa a tabela ASCII e decifra o c&#243;digo do GLITCH! &#128640;</div>
+  </div>
+  <div class="card">
+    <div class="stage-header"><div class="stage-num">20</div><h2>Decifrar o C&#243;digo ASCII &#128274;</h2></div>
+    <div class="clue-box">GLITCH deixou um c&#243;digo secreto!<br>Usa a tabela ASCII abaixo para o decifrar:<br><br>
+      <strong>C&#243;digo: 84 &mdash; 73 &mdash; 67</strong>
+    </div>
+    <div style="background:#000;border:1px solid #00ff88;border-radius:8px;padding:10px 14px;font-family:'Share Tech Mono',monospace;font-size:12px;color:#4ade80;margin:10px 0;line-height:2;">
+      <span style="color:#38bdf8;">$ tabela ASCII — letras mai&#250;sculas</span><br>
+      A=65 &nbsp; B=66 &nbsp; C=67 &nbsp; D=68 &nbsp; E=69 &nbsp; F=70 &nbsp; G=71<br>
+      H=72 &nbsp; I=73 &nbsp; J=74 &nbsp; K=75 &nbsp; L=76 &nbsp; M=77 &nbsp; N=78<br>
+      O=79 &nbsp; P=80 &nbsp; Q=81 &nbsp; R=82 &nbsp; S=83 &nbsp; T=84 &nbsp; U=85<br>
+      V=86 &nbsp; W=87 &nbsp; X=88 &nbsp; Y=89 &nbsp; Z=90
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;">
+      <div style="background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.3);border-radius:8px;padding:8px 12px;font-family:'Share Tech Mono',monospace;font-size:18px;color:#4ade80;text-align:center;min-width:54px;"><strong>84</strong><span style="display:block;font-size:10px;color:#374151;margin-top:2px;">= ?</span></div>
+      <div style="background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.3);border-radius:8px;padding:8px 12px;font-family:'Share Tech Mono',monospace;font-size:18px;color:#4ade80;text-align:center;min-width:54px;"><strong>73</strong><span style="display:block;font-size:10px;color:#374151;margin-top:2px;">= ?</span></div>
+      <div style="background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.3);border-radius:8px;padding:8px 12px;font-family:'Share Tech Mono',monospace;font-size:18px;color:#4ade80;text-align:center;min-width:54px;"><strong>67</strong><span style="display:block;font-size:10px;color:#374151;margin-top:2px;">= ?</span></div>
+    </div>
+    <p style="font-size:13px;color:#374151;margin-bottom:6px;">Escreve a palavra em mai&#250;sculas:</p>
+    <div class="input-row">
+      <input class="text-input" id="i20" type="text" placeholder="???" maxlength="10">
+      <button class="btn-check" onclick="checkTIC()">&#10004;</button>
+    </div>
+    <div id="fb20" class="feedback"></div>
+    <span class="hint-btn" onclick="toggleHint('h20')">&#128161; DICA</span>
+    <div id="h20" class="hint-text">Procura o n&#250;mero 84 na tabela — est&#225; na linha "O=79... T=84". Depois procura 73 e 67 da mesma forma!</div>
+  </div>
+</div>
+
+<!-- ===== BONUS: Miss&#227;o Secreta ===== -->
+<div id="sbonus" class="screen" style="overflow:hidden;">
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:100%;background:linear-gradient(90deg,#fbbf24,#f97316);box-shadow:0 0 10px rgba(251,191,36,0.6);"></div></div>
+  <div style="text-align:center;padding:10px 0;">
+    <div style="font-size:36px;animation:pop 0.5s ease;">&#127381;</div>
+    <h1 style="background:linear-gradient(135deg,#fbbf24,#f97316,#ef4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">MISS&#195;O B&#211;NUS!</h1>
+    <div style="background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.4);border-radius:12px;padding:12px 16px;margin:10px 0;font-family:'Share Tech Mono',monospace;font-size:13px;color:#fbbf24;">
+      &#11088; PERFEITO! Acertaste em TUDO &#224; 1.&#170; tentativa!<br>
+      Desbloqueaste a miss&#227;o secreta do GLITCH!
+    </div>
+  </div>
+  <div class="card amber">
+    <div class="stage-header"><div class="stage-num" style="background:linear-gradient(135deg,#fbbf24,#f97316);">&#127381;</div><h2>Miss&#227;o Secreta &#128274;</h2></div>
+    <div class="clue-box">GLITCH deixou um &#250;ltimo desafio para os melhores!<br><br>
+      O que significa a sigla <strong>WWW</strong> na internet?
+    </div>
+    <div class="options-grid" id="oB">
+      <button class="opt-btn" onclick="checkBonus(this,false)">World Wide Windows</button>
+      <button class="opt-btn" onclick="checkBonus(this,false)">Web With Wi-fi</button>
+      <button class="opt-btn" onclick="checkBonus(this,true)">World Wide Web</button>
+      <button class="opt-btn" onclick="checkBonus(this,false)">Worldwide Wireless Web</button>
+    </div>
+    <div id="fbB" class="feedback"></div>
+  </div>
+</div>
+
+<!-- ===== FINAL ===== -->
+
+<!-- REVISÃO -->
+<div id="sreview" class="screen">
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:100%"></div></div>
+  <h1 style="font-size:24px;">📋 Modo Revisão</h1>
+  <p style="font-family:'Share Tech Mono',monospace;font-size:12px;color:#374151;text-align:center;margin-bottom:12px;">Revê todas as perguntas e respostas corretas</p>
+  <div id="reviewList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+  <button class="btn btn-start" onclick="goTo('sfinal')" style="font-size:17px;">✅ Ver Resultado Final</button>
+</div>
+
+<div id="sfinal" class="screen" style="overflow:hidden;">
+  <div class="progress-bar-wrap"><div class="progress-bar" style="width:100%"></div></div>
+  <div class="confetti-row">&#127882; &#128187; &#128274; &#129302; &#127760; &#128272; &#127942;</div>
+  <h1>MISS&#195;O CUMPRIDA!</h1>
+  <div style="overflow:hidden;padding:4px 0;">
+    <div class="stars-burst"><span>&#11088;</span><span>&#11088;</span><span>&#11088;</span><span>&#11088;</span><span>&#11088;</span></div>
+  </div>
+  <div class="dance-wrap">
+    <svg class="vb-dance-left" width="75" viewBox="0 0 80 80"><defs><linearGradient id="bgFLT" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient><linearGradient id="vgFLT" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#4ade80"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,255,136,0.2)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bgFLT)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bgFLT)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vgFLT)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><path d="M33 27 Q40 32 47 27" stroke="#050d1a" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00ff88" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00ff88"/><rect x="6" y="24" width="6" height="20" rx="3" fill="#bbf7d0" transform="rotate(-40 12 34)"/><rect x="62" y="38" width="6" height="20" rx="3" fill="#bbf7d0" transform="rotate(20 65 44)"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a" transform="rotate(-8 28 62)"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a" transform="rotate(8 52 62)"/></svg>
+    <svg class="vb-dance" width="90" viewBox="0 0 80 80"><defs><linearGradient id="bgFT" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#bae6fd"/></linearGradient><linearGradient id="vgFT" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00cfff"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(0,207,255,0.25)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bgFT)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bgFT)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vgFT)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><path d="M33 27 Q40 32 47 27" stroke="#050d1a" stroke-width="2.5" fill="none" stroke-linecap="round"/><line x1="40" y1="10" x2="40" y2="4" stroke="#00cfff" stroke-width="2"/><circle cx="40" cy="3" r="3" fill="#00cfff"/><rect x="4" y="22" width="7" height="22" rx="3.5" fill="#bae6fd" transform="rotate(-50 10 30)"/><rect x="62" y="20" width="7" height="22" rx="3.5" fill="#bae6fd" transform="rotate(50 66 28)"/><rect x="22" y="58" width="12" height="9" rx="4" fill="#0f172a" transform="rotate(-12 28 63)"/><rect x="46" y="58" width="12" height="9" rx="4" fill="#0f172a" transform="rotate(12 52 63)"/></svg>
+    <svg class="vb-dance-left" width="75" viewBox="0 0 80 80"><defs><linearGradient id="bgFRT" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ede9fe"/><stop offset="100%" stop-color="#ddd6fe"/></linearGradient><linearGradient id="vgFRT" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a855f7"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="rgba(168,85,247,0.2)"/><rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bgFRT)"/><circle cx="40" cy="46" r="7" fill="#6b7280"/><rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bgFRT)"/><rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vgFRT)"/><circle cx="33" cy="23" r="2.5" fill="#050d1a"/><circle cx="47" cy="23" r="2.5" fill="#050d1a"/><path d="M33 27 Q40 32 47 27" stroke="#050d1a" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="40" y1="10" x2="40" y2="4" stroke="#a855f7" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#a855f7"/><rect x="8" y="38" width="6" height="20" rx="3" fill="#ddd6fe" transform="rotate(-20 12 44)"/><rect x="66" y="22" width="6" height="20" rx="3" fill="#ddd6fe" transform="rotate(40 68 32)"/><rect x="22" y="58" width="12" height="8" rx="3" fill="#0f172a" transform="rotate(8 28 62)"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#0f172a" transform="rotate(-8 52 62)"/></svg>
+  </div>
+  <div id="medalDisplay" style="text-align:center;margin:8px 0;"></div>
+  <div class="speech-final" id="finalMsg">&#127881; GLITCH foi derrotado! O servidor est&#225; seguro!<br>S&#227;o os melhores especialistas de TIC do 2.&#186; ciclo! &#129302;&#10024;</div>
+  <div class="card" style="text-align:center;">
+    <p style="font-size:15px;color:#4ade80;margin-bottom:6px;font-weight:800;">Recuperaste todos os dados do servidor! &#128187;&#10024;</p>
+    <div id="statsBlock" style="background:rgba(0,255,136,0.06);border:1px solid rgba(0,255,136,0.2);border-radius:10px;padding:10px;margin:8px 0;font-family:'Share Tech Mono',monospace;font-size:13px;color:#4ade80;">
+      <span id="statsTries"></span>
+    </div>
+    <p style="font-size:13px;color:#374151;margin-bottom:10px;">Desbloqueaste as 20 chaves de seguran&#231;a:</p>
+    <div>
+      <span class="key-badge">&#128187; HW/SW</span>
+      <span class="key-badge">&#9881;&#65039; Componentes</span>
+      <span class="key-badge">&#128190; SO</span>
+      <span class="key-badge">&#127760; IP</span>
+      <span class="key-badge">&#128274; Passwords</span>
+      <span class="key-badge">&#9888;&#65039; Phishing</span>
+      <span class="key-badge">&#128272; Regra Ouro</span>
+      <span class="key-badge">&#128065;&#65039; Privacidade</span>
+      <span class="key-badge">&#129302; IA</span>
+      <span class="key-badge">&#129504; IA Riscos</span>
+      <span class="key-badge">&#128027; Malware</span>
+      <span class="key-badge">&#128274; HTTPS</span>
+      <span class="key-badge">&#127758; DNS</span>
+      <span class="key-badge">&#127760; Protocolos</span>
+      <span class="key-badge">&#169;&#65039; Dir. Autor</span>
+      <span class="key-badge">&#128190; Licen&#231;as</span>
+      <span class="key-badge">&#128148; Ciberbullying</span>
+      <span class="key-badge">&#128421;&#65039; Pegada</span>
+      <span class="key-badge">&#128274; ASCII</span>
+    </div>
+    <div id="bonusBadge" style="display:none;margin-top:8px;">
+      <span style="background:rgba(251,191,36,0.15);border:1px solid rgba(251,191,36,0.5);border-radius:20px;padding:5px 14px;font-family:'Share Tech Mono',monospace;font-size:12px;color:#fbbf24;">&#127381; B&#211;NUS: WWW desbloqueado!</span>
+    </div>
+    <div style="font-size:24px;margin:10px 0;">&#11088;&#11088;&#11088;&#11088;&#11088;&#11088;&#11088;&#11088;&#11088;&#11088;&#11088;&#11088;&#11088;&#11088;&#11088;&#11088;&#11088;&#11088;&#11088;&#11088;</div>
+    <p style="font-size:11px;color:#1f2937;font-family:'Share Tech Mono',monospace;">&#169; Professora Vanda V&#225;rzea</p>
+    <p style="font-weight:800;color:#00ff88;font-size:15px;font-family:'Share Tech Mono',monospace;margin-top:4px;">MISS&#195;O COMPLETA! &#128187;&#10024;</p>
+  </div>
+  <button class="btn btn-start" onclick="restart()">&#128260; REINICIAR MISS&#195;O</button>
+</div>
+
+<!-- Glossary button and panel -->
+<button class="gloss-btn" onclick="toggleGloss()" title="Glossário TIC">&#128218;</button>
+<div class="gloss-panel" id="glossPanel">
+  <h3>&#128218; Glossário TIC</h3>
+  <div class="gloss-count" id="glossCount">0 / 20 termos desbloqueados</div>
+  <div id="glossList">
+    <div class="gloss-item gloss-locked" id="gi0"><div class="gloss-term">Hardware</div><div class="gloss-def">Componentes físicos do computador que podes tocar: teclado, rato, monitor, CPU, RAM.</div></div>
+    <div class="gloss-item gloss-locked" id="gi1"><div class="gloss-term">Software</div><div class="gloss-def">Programas e aplicações que correm no computador: Windows, Word, Chrome, jogos.</div></div>
+    <div class="gloss-item gloss-locked" id="gi2"><div class="gloss-term">CPU</div><div class="gloss-def">Central Processing Unit — o "cérebro" do computador. Executa todas as instruções.</div></div>
+    <div class="gloss-item gloss-locked" id="gi3"><div class="gloss-term">RAM</div><div class="gloss-def">Random Access Memory — memória temporária onde o computador guarda dados em uso.</div></div>
+    <div class="gloss-item gloss-locked" id="gi4"><div class="gloss-term">Sistema Operativo</div><div class="gloss-def">Software que gere todos os recursos do computador. Ex: Windows, macOS, Linux.</div></div>
+    <div class="gloss-item gloss-locked" id="gi5"><div class="gloss-term">Endereço IP</div><div class="gloss-def">Identificador único de um dispositivo na rede. Ex: 192.168.1.1</div></div>
+    <div class="gloss-item gloss-locked" id="gi6"><div class="gloss-term">DNS</div><div class="gloss-def">Domain Name System — traduz nomes de domínio (google.com) em endereços IP.</div></div>
+    <div class="gloss-item gloss-locked" id="gi7"><div class="gloss-term">HTTP/HTTPS</div><div class="gloss-def">Protocolos de transferência de dados na web. HTTPS é encriptado e seguro.</div></div>
+    <div class="gloss-item gloss-locked" id="gi8"><div class="gloss-term">Phishing</div><div class="gloss-def">Ataque onde hackers fingem ser entidades legítimas para roubar dados pessoais através de e-mails ou sites falsos.</div></div>
+    <div class="gloss-item gloss-locked" id="gi9"><div class="gloss-term">Malware</div><div class="gloss-def">Software malicioso criado para danificar ou aceder ilegalmente a sistemas informáticos.</div></div>
+    <div class="gloss-item gloss-locked" id="gi10"><div class="gloss-term">Ransomware</div><div class="gloss-def">Malware que encripta ficheiros e exige pagamento (resgate) para os recuperar.</div></div>
+    <div class="gloss-item gloss-locked" id="gi11"><div class="gloss-term">Firewall</div><div class="gloss-def">Sistema de segurança que monitoriza e controla o tráfego de rede.</div></div>
+    <div class="gloss-item gloss-locked" id="gi12"><div class="gloss-term">Encriptação</div><div class="gloss-def">Processo de codificar dados para que só pessoas autorizadas os possam ler.</div></div>
+    <div class="gloss-item gloss-locked" id="gi13"><div class="gloss-term">Inteligência Artificial</div><div class="gloss-def">Sistemas que simulam capacidades humanas como aprendizagem e tomada de decisões.</div></div>
+    <div class="gloss-item gloss-locked" id="gi14"><div class="gloss-term">Machine Learning</div><div class="gloss-def">Ramo da IA onde os sistemas aprendem automaticamente a partir de dados.</div></div>
+    <div class="gloss-item gloss-locked" id="gi15"><div class="gloss-term">Deepfake</div><div class="gloss-def">Vídeo ou imagem falsa criada por IA que parece completamente real.</div></div>
+    <div class="gloss-item gloss-locked" id="gi16"><div class="gloss-term">Creative Commons</div><div class="gloss-def">Licenças que permitem partilhar obras com condições específicas de uso.</div></div>
+    <div class="gloss-item gloss-locked" id="gi17"><div class="gloss-term">Open Source</div><div class="gloss-def">Software com código-fonte disponível publicamente para ser usado e modificado.</div></div>
+    <div class="gloss-item gloss-locked" id="gi18"><div class="gloss-term">Ciberbullying</div><div class="gloss-def">Assédio ou intimidação repetida através de meios digitais como redes sociais ou e-mail.</div></div>
+    <div class="gloss-item gloss-locked" id="gi19"><div class="gloss-term">Pegada Digital</div><div class="gloss-def">Rasto de dados que deixamos online através das nossas atividades digitais.</div></div>
+  </div>
+</div>
+</div>
+<!-- Teacher mode button and panel -->
+<button class="teacher-btn" onclick="toggleTeacher()" title="Modo Professor">&#128101; PROF</button>
+<div class="teacher-panel" id="teacherPanel">
+  <h2>&#128101; Modo Professor — Respostas</h2>
+  <p style="font-family:'Share Tech Mono',monospace;font-size:11px;color:#374151;text-align:center;margin-bottom:14px;">Prima ESC ou clica fora para fechar</p>
+  <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:2px;">
+    <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:#fbbf24;padding:6px 8px;background:rgba(251,191,36,0.1);border-radius:4px 0 0 0;">#</div>
+    <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:#fbbf24;padding:6px 8px;background:rgba(251,191,36,0.1);">MISSÃO</div>
+    <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:#fbbf24;padding:6px 8px;background:rgba(251,191,36,0.1);border-radius:0 4px 0 0;">RESPOSTA CORRETA</div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">1</div><div class="answer-q">Hardware vs Software</div><div class="answer-a">Navegador Web (é software)</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">2</div><div class="answer-q">Componentes internos</div><div class="answer-a">CPU, RAM, Placa Gráfica</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">3</div><div class="answer-q">Sistemas Operativos</div><div class="answer-a">Google Chrome NÃO é SO</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">4</div><div class="answer-q">Endereço IP</div><div class="answer-a">Identifica um dispositivo na rede</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">5</div><div class="answer-q">Password segura</div><div class="answer-a">Xk#9mP!2qL (maiúsc+minúsc+números+símbolos)</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">6</div><div class="answer-q">Phishing</div><div class="answer-a">Ignorar e apagar o e-mail</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">7</div><div class="answer-q">Frase baralhada</div><div class="answer-a">Nunca partilhes a palavra-passe com ninguém</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">8</div><div class="answer-q">Privacidade digital</div><div class="answer-a">1✓ 2✗ 3✓ 4✗ 5✓</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">9</div><div class="answer-q">IA no dia-a-dia</div><div class="answer-a">Assistente virtual que reconhece a voz</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">10</div><div class="answer-q">IA vantagens/riscos</div><div class="answer-a">1✓ 2✗ 3✓ 4✓ 5✗</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">11</div><div class="answer-q">Ransomware</div><div class="answer-a">Encripta ficheiros e pede dinheiro</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">12</div><div class="answer-q">HTTPS</div><div class="answer-a">S = Secure (ligação encriptada)</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">13</div><div class="answer-q">DNS</div><div class="answer-a">Traduz nomes de domínio em IPs</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">14</div><div class="answer-q">Protocolos</div><div class="answer-a">1✓ 2✓ 3✗ 4✓ 5✗</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">15</div><div class="answer-q">Direitos de autor</div><div class="answer-a">Licença Creative Commons</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">16</div><div class="answer-q">Licenças software</div><div class="answer-a">1✓ 2✓ 3✗ 4✓</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">17</div><div class="answer-q">Ciberbullying</div><div class="answer-a">Guardar provas, bloquear, contar ao adulto</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">18</div><div class="answer-q">Pegada digital</div><div class="answer-a">1✓ 2✗ 3✓ 4✗ 5✓</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">19</div><div class="answer-q">Código ASCII</div><div class="answer-a">84=T 73=I 67=C → TIC</div></div>
+    <div class="answer-row" style="grid-column:1/4;display:contents;"><div class="answer-num">B</div><div class="answer-q">BÓNUS — WWW</div><div class="answer-a">World Wide Web</div></div>
+  </div>
+  <div style="margin-top:20px;">
+    <h3 style="font-family:'Share Tech Mono',monospace;color:#fbbf24;font-size:14px;margin-bottom:8px;">&#127942; PLACAR DA TURMA</h3>
+    <div class="lb-input-row">
+      <input class="lb-input" id="lbTeam" type="text" placeholder="Nome da equipa..." maxlength="25">
+      <input class="lb-input" id="lbErrors" type="number" placeholder="Erros" min="0" max="99" style="max-width:70px;">
+      <button onclick="addToLeaderboard()" style="background:linear-gradient(135deg,#fbbf24,#f97316);color:#050d1a;border:none;border-radius:8px;padding:8px 14px;font-family:'Fredoka One',cursive;font-size:14px;cursor:pointer;">+ Adicionar</button>
+    </div>
+    <div id="leaderboard" style="margin-top:8px;"></div>
+    <button onclick="clearLeaderboard()" style="margin-top:8px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#f87171;border-radius:6px;padding:5px 12px;font-family:'Share Tech Mono',monospace;font-size:11px;cursor:pointer;">&#128465; Limpar placar</button>
+  </div>
+  <button class="btn btn-start" style="margin-top:16px;font-size:16px;" onclick="toggleTeacher()">&#10006; Fechar</button>
+</div>
+</div>
+<script>
+var AC=null,bgLoop=null,bgPlaying=false,soundOn=true;
+var placedWords=[];
+var correctPhrase=['Nunca','partilhes','a','palavra-passe','com','ninguém'];
+var totalErrors=0;
+var perfectSoFar=true;
+var bonusUnlocked=false;
+var wrongQuestions=new Set();
+
+function getAC(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();return AC;}
+function tone(ac,freq,type,start,dur,vol){if(freq<=0)return;var o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.type=type;o.frequency.setValueAtTime(freq,ac.currentTime+start);g.gain.setValueAtTime(vol,ac.currentTime+start);g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+start+dur);o.start(ac.currentTime+start);o.stop(ac.currentTime+start+dur+0.02);}
+function playCoin(){if(!soundOn)return;var ac=getAC();tone(ac,1047,'square',0,0.06,0.2);tone(ac,1319,'square',0.07,0.18,0.2);}
+function playError(){if(!soundOn)return;var ac=getAC();tone(ac,180,'square',0,0.1,0.2);tone(ac,120,'square',0.11,0.2,0.2);}
+function playLevelUp(){if(!soundOn)return;var ac=getAC();[659,784,1047,1319].forEach(function(f,i){tone(ac,f,'square',i*0.08,0.1,0.18);});}
+function playVictory(){if(!soundOn)return;var ac=getAC();[[784,0],[988,0.12],[1175,0.24],[1319,0.36],[1568,0.52],[1319,0.70],[1568,0.90]].forEach(function(n){tone(ac,n[0],'square',n[1],0.2,0.22);});}
+function playBonus(){if(!soundOn)return;var ac=getAC();[523,659,784,1047,1319,1047,784,1319].forEach(function(f,i){tone(ac,f,'square',i*0.1,0.12,0.2);});}
+
+var bgM=[[330,0.18],[330,0.18],[0,0.18],[330,0.18],[0,0.18],[262,0.18],[330,0.18],[392,0.36],[0,0.36],[196,0.36],[0,0.36],[262,0.36],[0,0.18],[196,0.36],[0,0.18],[165,0.36],[220,0.18],[247,0.18],[208,0.18],[220,0.18],[196,0.18],[330,0.18],[392,0.18],[440,0.18],[349,0.18],[392,0.18],[0,0.12],[330,0.18],[262,0.18],[294,0.18],[247,0.36]];
+function startBG(){if(!soundOn||bgPlaying)return;bgPlaying=true;var ac=getAC(),t=ac.currentTime+0.2;function loop(){if(!bgPlaying)return;var ac2=getAC(),s=t;bgM.forEach(function(n){if(n[0]>0){var o=ac2.createOscillator(),g=ac2.createGain();o.connect(g);g.connect(ac2.destination);o.type='square';o.frequency.setValueAtTime(n[0],s);g.gain.setValueAtTime(0.06,s);g.gain.exponentialRampToValueAtTime(0.001,s+n[1]-0.01);o.start(s);o.stop(s+n[1]+0.01);}s+=n[1];});t=s;bgLoop=setTimeout(loop,Math.max((t-getAC().currentTime-0.3)*1000,100));}loop();}
+function stopBG(){bgPlaying=false;if(bgLoop){clearTimeout(bgLoop);bgLoop=null;}}
+function toggleSound(){soundOn=!soundOn;document.getElementById('soundBtn').innerHTML=soundOn?'&#128266;':'&#128263;';if(soundOn)startBG();else stopBG();}
+
+// ── VanBerto scan effect ─────────────────────────────────────────────────
+function scanEffect(el){
+  if(!el)return;
+  el.style.transition='all 0.4s';
+  el.style.filter='drop-shadow(0 0 20px #00ff88) brightness(1.5)';
+  setTimeout(function(){ el.style.filter='drop-shadow(0 0 8px #00cfff)'; },400);
+}
+
+// ── Star burst animation ─────────────────────────────────────────────────
+function showStars(containerEl){
+  var stars=['&#11088;','&#10024;','&#11088;','&#10024;','&#11088;'];
+  var burst=document.createElement('div');
+  burst.style.cssText='position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);font-size:28px;pointer-events:none;z-index:9999;display:flex;gap:8px;';
+  burst.innerHTML=stars.map(function(s){return '<span style="animation:starPop 0.6s ease forwards;display:inline-block;">'+s+'</span>';}).join('');
+  document.body.appendChild(burst);
+  setTimeout(function(){ document.body.removeChild(burst); },700);
+}
+// inject starPop keyframe
+var styleEl=document.createElement('style');
+styleEl.textContent='@keyframes starPop{0%{transform:scale(0) translateY(0);opacity:1}100%{transform:scale(1.5) translateY(-40px);opacity:0}}';
+document.head.appendChild(styleEl);
+
+function goTo(id){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+  unlockGlossTerms(id);
+  setTimeout(function(){
+    var svg=document.querySelector('#'+id+' .vb-mini-svg');
+    if(svg)scanEffect(svg);
+  },100);
+  if(id==='sfinal'){
+    stopBG();
+    showMedal();
+    setTimeout(playVictory,400);
+    // Show stats
+    var tries=document.getElementById('statsTries');
+    if(tries){
+      if(perfectSoFar){
+        tries.innerHTML='&#127881; PERFEITO! Acertaste em tudo &#224; primeira tentativa!';
+        document.getElementById('bonusBadge').style.display='block';
+      } else {
+        tries.innerHTML='Total de erros: <strong>'+totalErrors+'</strong>. Pr&#243;xima vez tenta sem erros para a miss&#227;o b&#243;nus!';
+      }
+    }
+  }
+  if(id==='sbonus'){
+    stopBG();
+    setTimeout(playBonus,300);
+  }
+}
+
+// startGame defined above
+function toggleHint(id){var el=document.getElementById(id);el.style.display=el.style.display==='block'?'none':'block';}
+function toggleCB(el){el.classList.toggle('selected');el.querySelector('.cb-box').innerHTML=el.classList.contains('selected')?'&#9745;':'&#9744;';}
+
+// ── checkMC with correct answer shown on error ────────────────────────────
+function checkMC(btn,stage,correct,next){
+  var opts=document.querySelectorAll('#o'+stage+' .opt-btn');
+  opts.forEach(function(b){b.disabled=true;});
+  var fb=document.getElementById('fb'+stage);
+  if(correct){
+    btn.classList.add('correct');playCoin();showStars();
+    fb.innerHTML='&#9989; CORRETO! Chave '+stage+' desbloqueada! &#128274;';
+    fb.className='feedback ok';
+    setTimeout(function(){playLevelUp();showGlitchMsg(next);showCuriosity(next);},1500);
+  } else {
+    btn.classList.add('wrong');playError();showDenied();
+    totalErrors++;perfectSoFar=false;
+    wrongQuestions.add(stage-1);
+    // Show which was correct
+    opts.forEach(function(b){
+      if(b.onclick.toString().indexOf(',true,')>-1) b.classList.add('correct');
+    });
+    fb.innerHTML='&#10060; N&#227;o &#233; isso! A resposta correta est&#225; a verde. &#128161;';
+    fb.className='feedback err';
+    setTimeout(function(){
+      btn.classList.remove('wrong');
+      opts.forEach(function(b){b.disabled=false;b.classList.remove('correct');});
+      fb.className='feedback';
+    },2000);
+  }
+}
+
+// ── checkCBs with error feedback ─────────────────────────────────────────
+function checkCBs(groupId,correctArr,fbId,next,msg){
+  var items=document.querySelectorAll('#'+groupId+' .checkbox-item');
+  var fb=document.getElementById(fbId),ok=true;
+  items.forEach(function(item,i){if(item.classList.contains('selected')!==correctArr[i])ok=false;});
+  if(ok){
+    playCoin();showStars();
+    fb.innerHTML='&#9989; '+msg;fb.className='feedback ok';
+    setTimeout(function(){playLevelUp();showGlitchMsg(next);showCuriosity(next);},2000);
+  } else {
+    playError();showDenied();totalErrors++;perfectSoFar=false;
+    wrongQuestions.add(18);
+    wrongQuestions.add(6);
+    var gidMatch=groupId.match(/\d+/); if(gidMatch) wrongQuestions.add(parseInt(gidMatch[0])-1);
+    // Show correct answers
+    var hint='&#10060; N&#227;o est&#225; certo! Corretas: ';
+    var correctItems=[];
+    items.forEach(function(item,i){
+      if(correctArr[i]) correctItems.push(item.textContent.trim().slice(0,30));
+    });
+    hint+=correctItems.join(' + ');
+    fb.innerHTML=hint;fb.className='feedback err';
+  }
+}
+
+// ── checkPhrase ───────────────────────────────────────────────────────────
+function checkPhrase(){
+  var fb=document.getElementById('fb7');
+  if(placedWords.length<correctPhrase.length){playError();fb.innerHTML='&#10060; Ainda faltam palavras!';fb.className='feedback err';return;}
+  var same=placedWords.length===correctPhrase.length&&placedWords.every(function(w,i){return w===correctPhrase[i];});
+  if(same){
+    playCoin();showStars();
+    fb.innerHTML='&#9989; CORRETO! "Nunca partilhes a palavra-passe com ninguém!" Chave 7 desbloqueada!';
+    fb.className='feedback ok';
+    setTimeout(function(){playLevelUp();showGlitchMsg('s8');showCuriosity('s8');},1800);
+  } else {
+    playError();showDenied();totalErrors++;perfectSoFar=false;
+    wrongQuestions.add(18);
+    wrongQuestions.add(6);
+    var gidMatch=groupId.match(/\d+/); if(gidMatch) wrongQuestions.add(parseInt(gidMatch[0])-1);
+    fb.innerHTML='&#10060; Ordem incorreta! A frase é: "Nunca partilhes a palavra-passe com ninguém"';
+    fb.className='feedback err';
+  }
+}
+
+// ── checkTIC ──────────────────────────────────────────────────────────────
+function checkTIC(){
+  var raw=document.getElementById('i20').value.trim().toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  var fb=document.getElementById('fb20');
+  if(raw==='TIC'){
+    playCoin();showStars();
+    fb.innerHTML='&#9989; TIC! 84=T, 73=I, 67=C. GLITCH foi derrotado! &#128640;';
+    fb.className='feedback ok';
+    setTimeout(function(){
+      buildReview();
+      if(perfectSoFar){ showGlitchMsg('sbonus');goTo('sbonus'); }
+      else { goTo('sreview'); }
+    },2000);
+  } else if(raw!==''){
+    playError();showDenied();totalErrors++;perfectSoFar=false;
+    wrongQuestions.add(18);
+    wrongQuestions.add(6);
+    var gidMatch=groupId.match(/\d+/); if(gidMatch) wrongQuestions.add(parseInt(gidMatch[0])-1);
+    fb.innerHTML='&#10060; N&#227;o &#233; isso! Consulta a tabela ASCII — cada n&#250;mero corresponde a uma letra.';
+    fb.className='feedback err';
+  }
+}
+
+// ── checkBonus ────────────────────────────────────────────────────────────
+function checkBonus(btn,correct){
+  var opts=document.querySelectorAll('#oB .opt-btn');
+  opts.forEach(function(b){b.disabled=true;});
+  if(correct){
+    btn.classList.add('correct');playBonus();showStars();
+    document.getElementById('fbB').innerHTML='&#127381; INCRÍVEL! WWW = World Wide Web! Criada por Tim Berners-Lee em 1991!';
+    document.getElementById('fbB').className='feedback ok';
+    bonusUnlocked=true;
+    setTimeout(function(){ buildReview();goTo('sreview'); },2500);
+  } else {
+    btn.classList.add('wrong');playError();
+    opts.forEach(function(b){
+      if(b.onclick.toString().indexOf('true')>-1) b.classList.add('correct');
+    });
+    document.getElementById('fbB').innerHTML='&#10060; Quase! WWW = World Wide Web!';
+    document.getElementById('fbB').className='feedback err';
+    setTimeout(function(){ buildReview();goTo('sreview'); },2500);
+  }
+}
+
+// ── placeWord ─────────────────────────────────────────────────────────────
+function placeWord(el,word){
+  if(el.classList.contains('placed'))return;
+  el.classList.add('placed');placedWords.push(word);
+  var drop=document.getElementById('dz7');
+  var chip=document.createElement('div');
+  chip.className='word-chip placed';chip.textContent=word;
+  var src=el;
+  chip.onclick=function(){var idx=placedWords.lastIndexOf(word);if(idx>-1){placedWords.splice(idx,1);src.classList.remove('placed');drop.removeChild(chip);}};
+  drop.appendChild(chip);
+}
+
+
+// ── Team name ──────────────────────────────────────────────────────────
+function startGame(){
+  getAC(); startBG();
+  var name = document.getElementById('teamName').value.trim();
+  if(name){
+    document.getElementById('teamDisplay').textContent = name;
+    document.getElementById('teamBanner').style.display = 'block';
+  }
+  goTo('s1');
+}
+
+
+var glossary_terms_names = {
+  0:'Hardware', 1:'Software', 2:'CPU', 3:'RAM', 4:'Sistema Operativo',
+  5:'Endereço IP', 6:'DNS', 7:'HTTP/HTTPS', 8:'Phishing', 9:'Malware',
+  10:'Ransomware', 11:'Firewall', 12:'Encriptação', 13:'Inteligência Artificial',
+  14:'Machine Learning', 15:'Deepfake', 16:'Creative Commons', 17:'Open Source',
+  18:'Ciberbullying', 19:'Pegada Digital'
+};
+function showGlossNotif(term){
+  var existing = document.getElementById('glossNotif');
+  if(existing) document.body.removeChild(existing);
+  var notif = document.createElement('div');
+  notif.id = 'glossNotif';
+  notif.style.cssText = 'position:fixed;bottom:76px;right:16px;z-index:9996;background:rgba(0,207,255,0.15);border:1px solid rgba(0,207,255,0.5);border-radius:10px;padding:8px 14px;font-family:Share Tech Mono,monospace;font-size:12px;color:#38bdf8;max-width:220px;animation:glossNotifAnim 3s ease forwards;pointer-events:none;';
+  notif.innerHTML = '📚 Novo termo desbloqueado:<br><strong style="color:#00ff88;">' + term + '</strong>';
+  document.body.appendChild(notif);
+  setTimeout(function(){ if(document.getElementById('glossNotif')) document.body.removeChild(notif); }, 3200);
+}
+
+// ── Glossary ────────────────────────────────────────────────────────────
+var unlockedTerms = 0;
+var glossMap = {
+  's1':0, 's2':[1,2,3], 's3':4, 's4':5, 's5':11,
+  's6':9, 's7':12, 's8':19, 's9':13, 's10':[14,15,16],
+  's11':10, 's13':7, 's14':6, 's15':[7,8], 's16':17,
+  's17':18, 's18':19, 's19':19, 's20':12
+};
+function unlockGlossTerms(screenId){
+  var terms = glossMap[screenId];
+  if(terms===undefined) return;
+  if(!Array.isArray(terms)) terms=[terms];
+  var didUnlock=false;
+  terms.forEach(function(i){
+    var el=document.getElementById('gi'+i);
+    if(el && el.classList.contains('gloss-locked')){
+      el.classList.remove('gloss-locked');
+      el.classList.add('gloss-new');
+      unlockedTerms++;
+      didUnlock=true;
+    }
+  });
+  if(didUnlock){
+    document.getElementById('glossCount').textContent = unlockedTerms+' / 20 termos desbloqueados';
+    // Show notification
+    var lastTerm = glossary_terms_names[terms[terms.length-1]];
+    showGlossNotif(lastTerm);
+    // Flash glossary button
+    var gb=document.querySelector('.gloss-btn');
+    if(gb){ gb.style.background='rgba(0,255,136,0.4)'; setTimeout(function(){ gb.style.background=''; },1500); }
+  }
+}
+function toggleGloss(){
+  var p=document.getElementById('glossPanel');
+  p.style.display = p.style.display==='block' ? 'none' : 'block';
+}
+
+// ── Teacher mode ────────────────────────────────────────────────────────
+function toggleTeacher(){
+  var p=document.getElementById('teacherPanel');
+  p.style.display = p.style.display==='block' ? 'none' : 'block';
+}
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){
+    document.getElementById('teacherPanel').style.display='none';
+    document.getElementById('glossPanel').style.display='none';
+  }
+});
+
+
+// ── ACESSO NEGADO ──────────────────────────────────────────────────────
+function showDenied(){
+  var el=document.getElementById('deniedOverlay');
+  el.classList.add('show');
+  setTimeout(function(){ el.classList.remove('show'); },900);
+}
+
+// ── GLITCH messages ─────────────────────────────────────────────────────
+var glitchMsgs={
+  's1':'😏 Fácil demais... vamos ver o que fazes a seguir!',
+  's2':'😎 Tiveste sorte... mas isto vai ficar mais difícil!',
+  's3':'😐 Hmm, sabias isso? Impressionante...',
+  's4':'😤 Como sabes tanto sobre redes?!',
+  's5':'😡 A minha password favorita é 123456... a tua é melhor!',
+  's6':'🤪 Identificaste o meu truque de phishing! Maldição!',
+  's7':'😰 Traíste a minha regra de ouro...',
+  's8':'😔 Proteges bem a tua privacidade... por enquanto!',
+  's9':'😨 Conheces a IA?! Isso é perigoso para mim...',
+  's10':'😤 Sabes os meus riscos todos! Não é justo!',
+  's11':'😡 Descobriste o meu ransomware favorito!',
+  's12':'😲 HTTPS?! Eu prefiro HTTP sem segurança!',
+  's13':'🤪 O DNS é o meu melhor aliado e tu já o conheces!',
+  's14':'😔 Protocolos... estudaste mesmo muito bem!',
+  's15':'😡 Os direitos de autor protegem-te de MIM!',
+  's16':'😨 Open Source... o inimigo dos hackers!',
+  's17':'😳 Não deixes as vítimas saberem isto!',
+  's18':'😤 A pegada digital é a MINHA arma preferida!',
+  's19':'😱 Decifraste o meu código! SISTEMA EM COLAPSO...'
+};
+function showGlitchMsg(screenId){
+  var msg=glitchMsgs[screenId];
+  if(!msg)return;
+  var el=document.getElementById('glitchMsg');
+  el.innerHTML='&#128513; GLITCH: '+msg;
+  el.style.display='block';
+  el.style.animation='none';
+  void el.offsetWidth;
+  el.style.animation='glitchFade 3s ease forwards';
+  setTimeout(function(){ el.style.display='none'; },3100);
+}
+
+// ── Curiosity facts ─────────────────────────────────────────────────────
+var curiosities={
+  's1':['💻','O primeiro computador pessoal chamava-se Altair 8800 e foi lançado em 1975. Não tinha teclado nem monitor — era programado através de interruptores físicos! Hoje um simples telemóvel é milhares de vezes mais potente.'],
+  's2':['⚙️','A memória RAM da nave Apollo 11, que levou o Homem à Lua em 1969, tinha apenas 4 KB. O teu telemóvel tem pelo menos 4 000 000 KB de RAM — um milhão de vezes mais!'],
+  's3':['💾','O Linux é um sistema operativo gratuito e de código aberto criado por Linus Torvalds em 1991. Corre em mais de 90% dos servidores da internet, na maioria dos smartphones Android e até na Estação Espacial Internacional!'],
+  's4':['🌐','A internet tem atualmente mais de 5 mil milhões de utilizadores em todo o mundo. O número de dispositivos ligados à rede já ultrapassa os 15 mil milhões!'],
+  's5':['🔐','A password mais utilizada no mundo continua a ser "123456". Em 2023, foram comprometidas mais de 24 mil milhões de contas por causa de passwords fracas ou reutilizadas. Uma boa palavra-passe deve ter letras, números e símbolos!'],
+  's6':['⚠️','O termo "phishing" surgiu em 1996 e vem da palavra inglesa "fishing" (pescar). Os hackers pescam as suas vítimas com iscas digitais como e-mails falsos. Atualmente, mais de 3 mil milhões de e-mails de phishing são enviados por dia!'],
+  's7':['🔒','Segundo estudos de cibersegurança, 81% das violações de dados começam por uma palavra-passe comprometida. Uma palavra-passe forte e única para cada conta é a defesa mais eficaz contra a maioria dos ataques informáticos!'],
+  's8':['👁️','O Regulamento Geral sobre a Proteção de Dados (RGPD) entrou em vigor na Europa em maio de 2018. Este regulamento dá a todos os cidadãos europeus o direito de saber que dados as empresas guardam sobre eles — e de os apagar!'],
+  's9':['🤖','O primeiro chatbot da história chamava-se ELIZA e foi criado no MIT em 1966. Simulava um psicólogo e muitas pessoas esqueciam-se que estavam a falar com um programa. É considerado o antepassado dos assistentes virtuais atuais!'],
+  's10':['🧠','Os deepfakes são vídeos ou imagens falsas criadas por Inteligência Artificial que parecem completamente reais. Em 2023, circularam mais de 500 000 deepfakes na internet. Existem já ferramentas especializadas para os detetar!'],
+  's11':['🐛','O WannaCry foi o maior ataque de ransomware da história: em maio de 2017 infetou mais de 200 000 computadores em 150 países num só dia, afetando hospitais, empresas e governos em todo o mundo!'],
+  's12':['🔐','O protocolo HTTPS foi criado em 1994. Hoje mais de 95% das páginas no Google Chrome utilizam HTTPS. Quando vês o cadeado na barra do browser, a tua ligação está encriptada e os teus dados estão protegidos!'],
+  's13':['🌍','O sistema DNS é chamado a "agenda telefónica da internet". Existem apenas 13 grupos de servidores DNS raiz no mundo, mas cada grupo tem centenas de cópias espalhadas por vários países para garantir velocidade e segurança!'],
+  's14':['🌐','O HTTP foi inventado por Tim Berners-Lee em 1989 no CERN — o maior laboratório de física do mundo. A primeira página web da história ainda está online e podes visitá-la em: info.cern.ch'],
+  's15':['©️','As licenças Creative Commons foram criadas em 2001 para facilitar a partilha legal de obras criativas. Hoje existem mais de 2 mil milhões de obras com licença CC — desde música e imagens até artigos científicos!'],
+  's16':['💾','O Linux é open source e totalmente gratuito. É utilizado pela NASA, pela SpaceX e pela Bolsa de Nova Iorque. O Android, que equipa mais de 72% dos smartphones do mundo, também é baseado no núcleo Linux!'],
+  's17':['💔','Em Portugal, o ciberbullying é considerado crime desde 2015, ao abrigo da Lei do Cibercrime. Pode resultar em pena de prisão até 3 anos. Guardar provas e denunciar à escola ou às autoridades é sempre o caminho certo!'],
+  's18':['🖥️','Cada vez que navegas na internet deixas um rasto digital: pesquisas, cliques, localização, tempo em cada página. Estima-se que um utilizador médio gera mais de 1 700 registos de dados digitais por minuto!'],
+  's19':['🔑','A tabela ASCII foi criada em 1963 e ainda é usada hoje. Toda a informação num computador é representada por números. A letra "A" vale 65, "Z" vale 90 — e o teu nome completo é uma sequência de números!']
+};
+var pendingNext=null;
+function showCuriosity(nextScreen){
+  pendingNext=nextScreen;
+  var cur=curiosities[nextScreen];
+  if(!cur){ goTo(nextScreen); return; }
+  document.getElementById('curiosityEmoji').innerHTML=cur[0];
+  document.getElementById('curiosityText').textContent=cur[1];
+  document.getElementById('curiosityOverlay').classList.add('show');
+}
+function closeCuriosity(){
+  document.getElementById('curiosityOverlay').classList.remove('show');
+  if(pendingNext){ goTo(pendingNext); pendingNext=null; }
+}
+
+// ── Medals ──────────────────────────────────────────────────────────────
+function showMedal(){
+  var el=document.getElementById('medalDisplay');
+  if(!el)return;
+  if(totalErrors===0){
+    el.innerHTML='<div class="medal-display">&#129351;</div><div class="medal-label medal-gold">MEDALHA DE OURO!</div><div style="font-family:Share Tech Mono,monospace;font-size:12px;color:#fbbf24;margin-bottom:8px;">Perfeito! 0 erros em 20 miss&#245;es!</div>';
+  } else if(totalErrors<=3){
+    el.innerHTML='<div class="medal-display">&#129352;</div><div class="medal-label medal-silver">MEDALHA DE PRATA!</div><div style="font-family:Share Tech Mono,monospace;font-size:12px;color:#94a3b8;margin-bottom:8px;">Muito bom! Apenas '+totalErrors+' erro(s)!</div>';
+  } else {
+    el.innerHTML='<div class="medal-display">&#129353;</div><div class="medal-label medal-bronze">MEDALHA DE BRONZE!</div><div style="font-family:Share Tech Mono,monospace;font-size:12px;color:#fb923c;margin-bottom:8px;">Bom trabalho! '+totalErrors+' erros — tenta melhorar!</div>';
+  }
+}
+
+
+var reviewData = [
+  {q:'O que é Software?', a:'Programas e aplicações — ex: Navegador Web, Word, Chrome.'},
+  {q:'Quais são componentes de hardware interno?', a:'CPU (processador), RAM e Placa Gráfica (GPU).'},
+  {q:'O Google Chrome é um Sistema Operativo?', a:'Não! É um navegador web. SO: Windows, macOS, Linux.'},
+  {q:'O que é um endereço IP?', a:'Um endereço único que identifica um dispositivo na rede.'},
+  {q:'O que torna uma password segura?', a:'Mistura de letras maiúsculas, minúsculas, números e símbolos. Ex: Xk#9mP!2qL'},
+  {q:'O que é phishing?', a:'E-mails falsos que tentam roubar dados pessoais. Devemos ignorar e apagar!'},
+  {q:'Qual a regra de ouro da cibersegurança?', a:'Nunca partilhes a palavra-passe com ninguém.'},
+  {q:'O que é correto sobre privacidade online?', a:'Ler políticas de privacidade, usar configurações de privacidade e saber que as apps recolhem localização.'},
+  {q:'O que é Inteligência Artificial?', a:'Sistemas que aprendem — ex: assistente virtual que reconhece a voz.'},
+  {q:'A IA é sempre fiável?', a:'Não! A IA pode criar deepfakes, ter preconceitos e cometer erros.'},
+  {q:'O que é ransomware?', a:'Malware que encripta os teus ficheiros e pede dinheiro para os recuperar.'},
+  {q:'O que significa o S no HTTPS?', a:'Secure — a ligação é encriptada e os dados estão protegidos.'},
+  {q:'Para que serve o DNS?', a:'Traduz nomes de domínio (google.com) em endereços IP.'},
+  {q:'Quais protocolos estão corretos?', a:'HTTP/HTTPS para web, FTP para ficheiros, SMTP para e-mail.'},
+  {q:'Como usar imagens da internet legalmente?', a:'Procurar imagens com licença Creative Commons ou domínio público.'},
+  {q:'O que é Open Source?', a:'Software com código-fonte disponível publicamente para usar e modificar.'},
+  {q:'Como reagir ao ciberbullying?', a:'Guardar provas, bloquear o utilizador e contar a um adulto de confiança.'},
+  {q:'O que é a pegada digital?', a:'O rasto de dados que deixamos online — é permanente e difícil de apagar.'},
+  {q:'O que significa o código ASCII 84-73-67?', a:'T=84, I=73, C=67 → TIC!'},
+  {q:'BÓNUS: O que significa WWW?', a:'World Wide Web — criada por Tim Berners-Lee em 1989.'},
+];
+
+function buildReview(){
+  var list = document.getElementById('reviewList');
+  if(!list) return;
+  list.innerHTML = '';
+
+  // Separate wrong and correct questions
+  var wrong = reviewData.filter(function(_,i){ return wrongQuestions.has(i); });
+  var correct = reviewData.filter(function(_,i){ return !wrongQuestions.has(i); });
+
+  // Header wrong
+  if(wrong.length > 0){
+    var hErr = document.createElement('div');
+    hErr.style.cssText = 'font-family:Share Tech Mono,monospace;font-size:11px;color:#ef4444;text-transform:uppercase;letter-spacing:0.1em;margin:8px 0 4px;';
+    hErr.innerHTML = '⚠️ Errei estas (' + wrong.length + ') — a rever com atenção:';
+    list.appendChild(hErr);
+    wrong.forEach(function(item){
+      var idx = reviewData.indexOf(item);
+      var div = document.createElement('div');
+      div.style.cssText = 'background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.35);border-radius:8px;padding:10px 12px;margin-bottom:6px;';
+      div.innerHTML =
+        '<div style="font-family:Share Tech Mono,monospace;font-size:11px;color:#f87171;margin-bottom:4px;">❌ ' + (idx+1) + '. ' + item.q + '</div>' +
+        '<div style="font-size:13px;color:#fca5a5;font-weight:700;">✅ Resposta correta: ' + item.a + '</div>';
+      list.appendChild(div);
+    });
+  }
+
+  // Divider
+  var div2 = document.createElement('div');
+  div2.style.cssText = 'font-family:Share Tech Mono,monospace;font-size:11px;color:#4ade80;text-transform:uppercase;letter-spacing:0.1em;margin:12px 0 4px;';
+  div2.innerHTML = (wrong.length > 0 ? '✅ Acertei estas (' : '🏆 Todas corretas (') + correct.length + '):';
+  list.appendChild(div2);
+
+  correct.forEach(function(item){
+    var idx = reviewData.indexOf(item);
+    var div = document.createElement('div');
+    div.style.cssText = 'background:rgba(0,255,136,0.04);border:1px solid rgba(0,255,136,0.12);border-radius:8px;padding:10px 12px;margin-bottom:6px;';
+    div.innerHTML =
+      '<div style="font-family:Share Tech Mono,monospace;font-size:11px;color:#38bdf8;margin-bottom:4px;">✅ ' + (idx+1) + '. ' + item.q + '</div>' +
+      '<div style="font-size:13px;color:#4ade80;font-weight:700;">' + item.a + '</div>';
+    list.appendChild(div);
+  });
+}
+
+// ── Leaderboard ─────────────────────────────────────────────────────────
+var leaderboard=[];
+function addToLeaderboard(){
+  var team=document.getElementById('lbTeam').value.trim();
+  var errors=parseInt(document.getElementById('lbErrors').value)||0;
+  if(!team)return;
+  var medal=errors===0?'&#129351;':errors<=3?'&#129352;':'&#129353;';
+  leaderboard.push({team:team,errors:errors,medal:medal});
+  leaderboard.sort(function(a,b){return a.errors-b.errors;});
+  renderLeaderboard();
+  document.getElementById('lbTeam').value='';
+  document.getElementById('lbErrors').value='';
+}
+function renderLeaderboard(){
+  var lb=document.getElementById('leaderboard');
+  if(!lb)return;
+  if(leaderboard.length===0){lb.innerHTML='<p style="font-family:Share Tech Mono,monospace;font-size:11px;color:#374151;text-align:center;padding:8px;">Nenhuma equipa registada ainda.</p>';return;}
+  var html='<div class="lb-row" style="font-weight:700;color:#fbbf24;border-bottom:1px solid rgba(251,191,36,0.3);"><span>#</span><span>Equipa</span><span>Erros</span><span>&#127942;</span></div>';
+  leaderboard.forEach(function(e,i){
+    html+='<div class="lb-row"><span class="lb-pos">'+(i+1)+'</span><span class="lb-team">'+e.team+'</span><span class="lb-errors">'+e.errors+'</span><span class="lb-medal">'+e.medal+'</span></div>';
+  });
+  lb.innerHTML=html;
+}
+function clearLeaderboard(){leaderboard=[];renderLeaderboard();}
+
+// ── restart ───────────────────────────────────────────────────────────────
+function restart(){
+  placedWords=[];totalErrors=0;perfectSoFar=true;bonusUnlocked=false;wrongQuestions=new Set();
+  document.querySelectorAll('.text-input').forEach(function(i){i.value='';});
+  document.querySelectorAll('.feedback').forEach(function(f){f.className='feedback';});
+  document.querySelectorAll('.hint-text').forEach(function(h){h.style.display='none';});
+  document.querySelectorAll('.opt-btn').forEach(function(b){b.classList.remove('correct','wrong');b.disabled=false;});
+  document.querySelectorAll('.checkbox-item').forEach(function(c){c.classList.remove('selected');var b=c.querySelector('.cb-box');if(b)b.innerHTML='&#9744;';});
+  var dz=document.getElementById('dz7');if(dz)while(dz.firstChild)dz.removeChild(dz.firstChild);
+  document.querySelectorAll('.word-chip').forEach(function(c){c.classList.remove('placed');});
+  var bb=document.getElementById('bonusBadge');if(bb)bb.style.display='none';
+  // reset glossary
+  unlockedTerms=0;
+  document.querySelectorAll('.gloss-item').forEach(function(el){ el.classList.add('gloss-locked'); el.classList.remove('gloss-new'); });
+  document.getElementById('glossCount').textContent='0 / 20 termos desbloqueados';
+  document.getElementById('teamBanner').style.display='none';
+  stopBG();bgPlaying=false;goTo('s0');
+}
+</script>
+
+<!-- ACESSO NEGADO overlay -->
+<div class="denied-overlay" id="deniedOverlay">
+  <div>
+    <div class="denied-text">&#10060; ACESSO NEGADO</div>
+    <div style="font-family:'Share Tech Mono',monospace;font-size:14px;color:#ef4444;text-align:center;margin-top:8px;opacity:0.7;">GLITCH bloqueou esta tentativa!</div>
+  </div>
+</div>
+
+<!-- Curiosity overlay -->
+<div class="curiosity-overlay" id="curiosityOverlay">
+  <div class="curiosity-box">
+    <div class="curiosity-emoji" id="curiosityEmoji">&#128187;</div>
+    <div class="curiosity-title">&#128161; Sabia que...</div>
+    <div class="curiosity-text" id="curiosityText"></div>
+    <button class="curiosity-btn" onclick="closeCuriosity()">Continuar Miss&#227;o &#9654;</button>
+  </div>
+</div>
+
+<!-- GLITCH message -->
+<div class="glitch-msg" id="glitchMsg"></div>
+</body>
+</html>
